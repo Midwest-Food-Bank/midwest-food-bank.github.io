@@ -96,7 +96,8 @@ window.MODES = [
 
 // Volunteer Shift mode.
 // The clock runs fast: one real second = one shift minute, so a 1½-hour
-// shift plays in 90 seconds.
+// shift plays in 90 seconds. Results multiply what you packed by
+// 60 / secondsPerMinute to show that pace over the real shift.
 window.SHIFT = {
   lengths: [60, 90],            // shift choices, in minutes
   secondsPerMinute: 1,          // real seconds per shift minute
@@ -114,6 +115,5 @@ window.SHIFT = {
     { id: "mac",     qty: 1 },
   ],
   boxesPerPallet: 40,           // PLACEHOLDER: ops to confirm
-  groupSize: 20,                // "a group of 20 at your pace…" PLACEHOLDER
   starsPerHour: [4, 7, 10],     // your boxes per shift hour for ★ / ★★ / ★★★
 };

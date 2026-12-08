@@ -118,6 +118,8 @@
   .pk-state select { font-weight: 400; }
   .pk-hint { margin: 0; font-size: 13px; color: var(--green); font-weight: 700; }
   .pk-hint:empty { display: none; }
+  .hint2 { margin: -4px 0 14px; font-size: 14px; text-align: center; color: var(--muted); }
+  .hint2:empty { display: none; }
   .note { font-size: 12px; color: var(--muted); text-align: center; margin: 10px 0 0; }
 
   @media (max-width: 980px) { main { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .side { grid-column: 1 / -1; } }
@@ -213,12 +215,13 @@
       <p class="sub" id="resSub"></p>
     </div>
     <div class="body">
-      <p class="big"><b id="resServ">0</b>servings of Tender Mercies</p>
+      <p class="big"><b id="resServ">0</b><span id="resServL">servings of Tender Mercies</span></p>
       <div class="facts">
-        <div><b id="resBags">0</b>bags sealed</div>
-        <div><b id="resRej">0</b>bags redone</div>
-        <div><b id="resCost">$0</b>to make them</div>
+        <div><b id="resBags">0</b><span id="resBagsL">bags sealed</span></div>
+        <div><b id="resRej">0</b><span id="resRejL">bags redone</span></div>
+        <div><b id="resCost">$0</b>in ingredients</div>
       </div>
+      <p class="hint2" id="resHint"></p>
       <p class="fact" id="resFact"></p>
       <div class="cta" style="margin-top:14px">
         <p id="ctaText"></p>
@@ -418,18 +421,26 @@
   const nextStarAt = st => C.starsPerHour[st] ? Math.ceil(C.starsPerHour[st] * (minutes() || 60) / 60) : 0;
   function showResults() {
     clearInterval(S.timer); S.running = false; S.over = true; M.stop();
-    const st = starsFor(S.good), cost = S.serv * C.costPerServing;
+    const st = starsFor(S.good), practice = mode === "practice";
+    // A shift plays in minutes() × secondsPerMinute real seconds; the same pace over the
+    // real shift = what you packed × (60 / secondsPerMinute). Practice shows raw counts.
+    const scale = practice ? 1 : 60 / C.secondsPerMinute, playSecs = Math.round(minutes() * C.secondsPerMinute);
+    const len = mode === "90" ? "1½-hour" : "1-hour";
+    const serv = S.serv * scale, bags = S.good * scale, cost = serv * C.costPerServing, n = x => Math.round(x).toLocaleString();
     $("resStars").textContent = "★".repeat(st) + "☆".repeat(3 - st);
-    $("resTitle").textContent = mode === "practice" ? "Nice packing!" : st === 3 ? "Packing pro!" : st ? "Shift complete!" : "Shift's over!";
-    $("resSub").textContent = mode === "practice" ? "Ready for the clock? Try a 1-hour shift."
-      : st === 3 ? "You kept the line moving and every bag passed." : `${nextStarAt(st) - S.good} more good bag${nextStarAt(st) - S.good === 1 ? "" : "s"} next time for another star.`;
-    $("resServ").textContent = S.serv;
-    $("resBags").textContent = S.good;
-    $("resRej").textContent = S.rej;
+    $("resTitle").textContent = practice ? "Nice packing!" : st === 3 ? "Packing pro!" : st ? "Shift complete!" : "Shift's over!";
+    $("resSub").textContent = practice ? "Ready for the clock? Try a 1-hour shift."
+      : `You sealed ${S.good} good bag${S.good === 1 ? "" : "s"} in ${playSecs} seconds. Here's that pace over a real ${len} shift:`;
+    $("resServ").textContent = n(serv);
+    $("resServL").textContent = practice ? "servings of Tender Mercies" : `servings in a ${len} shift`;
+    $("resBags").textContent = n(bags); $("resBagsL").textContent = practice ? "bags sealed" : "bags packed";
+    $("resRej").textContent = practice ? S.rej : S.good; $("resRejL").textContent = practice ? "bags redone" : "sealed in the game";
     $("resCost").textContent = money(cost);
+    $("resHint").textContent = practice ? "" : (st === 3 ? "You kept the line moving and every bag passed." :
+      `${nextStarAt(st) - S.good} more good bag${nextStarAt(st) - S.good === 1 ? "" : "s"} next time for another star.`);
     $("resFact").innerHTML = `<b>Did you know?</b>${FACTS[4 % FACTS.length]}`;
     $("ctaText").innerHTML = S.serv
-      ? `Your ${S.serv} servings cost about <b>${money(cost)}</b> in ingredients. A gift to Midwest Food Bank keeps real bags like these going out.`
+      ? `${practice ? "Your" : "A shift like yours makes"} ${n(serv)} servings, about <b>${money(cost)}</b> in ingredients. A gift to Midwest Food Bank keeps real bags like these going out.`
       : "Midwest Food Bank volunteers pack Tender Mercies meals for families here and around the world.";
     syncGive();
     $("resultBg").classList.add("show");

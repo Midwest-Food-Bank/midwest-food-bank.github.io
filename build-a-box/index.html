@@ -496,9 +496,7 @@
     const st = $("palletStack");
     while (st.children.length > onPallet) st.lastElementChild.remove();
     while (st.children.length < onPallet) st.appendChild(document.createElement("i"));
-    const group = shift.boxes * SH.groupSize;
-    $("palletText").textContent = (full ? `${full} full pallet${full > 1 ? "s" : ""} + ` : "") + `${onPallet} of ${SH.boxesPerPallet} boxes on this pallet` +
-      (shift.boxes ? ` · a group of ${SH.groupSize} at your pace: ${group} boxes` : "");
+    $("palletText").textContent = (full ? `${full} full pallet${full > 1 ? "s" : ""} + ` : "") + `${onPallet} of ${SH.boxesPerPallet} boxes on this pallet`;
   }
   function renderShift(ch) {
     const nx = nextPick();
@@ -814,18 +812,21 @@
   function showShiftResults() {
     const hrs = shift.minutes / 60, perHour = shift.boxes / hrs;
     const stars = SH.starsPerHour.filter(t => perHour >= t).length;
-    const meals = shift.boxes * boxMeals(), group = shift.boxes * SH.groupSize;
-    const pallets = round1(group / SH.boxesPerPallet), gMeals = group * boxMeals();
+    // The game squeezes the shift into shift.minutes × secondsPerMinute real seconds.
+    // Keep the same pace for the whole real shift = boxes × (60 / secondsPerMinute).
+    const playSecs = Math.round(shift.minutes * SH.secondsPerMinute), scale = 60 / SH.secondsPerMinute;
+    const real = shift.boxes * scale, pallets = round1(real / SH.boxesPerPallet), meals = real * boxMeals();
+    const n = x => Math.round(x).toLocaleString(), adj = lenLabel(shift.minutes).replace(/ hours?$/, "-hour");
     $("resStars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
     $("resultTitle").textContent = stars === 3 ? "What a shift!" : "Shift's over!";
-    $("resSub").textContent = `You packed ${shift.boxes} box${shift.boxes === 1 ? "" : "es"} in a ${lenLabel(shift.minutes)} shift.`;
-    $("resMeals").textContent = meals.toLocaleString(); $("resMealsL").textContent = "meals in your boxes";
-    $("resPeople").textContent = "📦".repeat(Math.min(shift.boxes, 30)); $("resPeople").title = `${shift.boxes} boxes`;
-    $("resFamily").textContent = shift.boxes; $("resFamilyL").textContent = "boxes you packed";
-    $("resLbs").textContent = Math.round(shift.boxes * boxLbs()); $("resLbsL").textContent = "pounds of food";
-    $("resValue").textContent = pallets; $("resValueL").textContent = `pallets for a group of ${SH.groupSize}`;
+    $("resSub").textContent = `You packed ${shift.boxes} box${shift.boxes === 1 ? "" : "es"} in ${playSecs} seconds. Here's that pace over a real ${adj} shift:`;
+    $("resMeals").textContent = n(meals); $("resMealsL").textContent = `meals in a ${adj} shift`;
+    $("resPeople").textContent = "📦".repeat(Math.min(shift.boxes, 30)); $("resPeople").title = `${shift.boxes} boxes in the game`;
+    $("resFamily").textContent = n(real); $("resFamilyL").textContent = "boxes packed";
+    $("resValue").textContent = pallets; $("resValueL").textContent = "pallets filled";
+    $("resLbs").textContent = n(real * boxLbs()); $("resLbsL").textContent = "pounds of food";
     const next = SH.starsPerHour[stars];
-    const fb = [`👥 A group of ${SH.groupSize} volunteers at your pace would pack <b>${group.toLocaleString()} boxes</b>: ${pallets} pallets and ${gMeals.toLocaleString()} meals.`];
+    const fb = [`⏱️ The game squeezes a ${adj} shift into ${playSecs} seconds, so every box you packed counts ${scale} times over a real shift.`];
     if (next) fb.push(`⭐ Pack ${Math.ceil(next * hrs) - shift.boxes} more box${Math.ceil(next * hrs) - shift.boxes === 1 ? "" : "es"} next time for another star.`);
     $("resFeedback").innerHTML = fb.map(f => `<li>${f}</li>`).join("");
     $("keepBtn").textContent = "Close"; $("againBtn").textContent = "New shift";
