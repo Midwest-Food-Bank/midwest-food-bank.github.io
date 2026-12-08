@@ -33,6 +33,10 @@
   footer { text-align: center; color: var(--muted); font-size: 14px; padding: 0 16px 32px; }
   footer a { color: var(--green); font-weight: 700; }
   @media (prefers-reduced-motion: reduce) { a.game { transition: none; } }
+  /* Header photo (MFB's own, greyed + tinted red so it reads as texture). No gold corner. */
+  header { background: linear-gradient(100deg, rgba(237,64,86,.93) 0%, rgba(237,64,86,.86) 55%, rgba(201,45,66,.80) 100%),
+    url("shared/assets/photos/warehouse.jpg") center 45% / cover var(--red); }
+  header::after { display: none; }
 </style>
 </head>
 <body>
