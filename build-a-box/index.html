@@ -287,6 +287,8 @@
   header { background: linear-gradient(100deg, rgba(237,64,86,.93) 0%, rgba(237,64,86,.86) 55%, rgba(201,45,66,.80) 100%),
     url("../shared/assets/photos/packing-line.jpg") center 55% / cover var(--red); }
   header::after { display: none; }
+  .site-foot { text-align: center; color: var(--muted); font-size: 14px; padding: 8px 16px 32px; }
+  .site-foot a { color: var(--green); font-weight: 700; }
 </style>
 <link rel="stylesheet" href="../shared/header.css">
 <style>
@@ -882,5 +884,7 @@
   renderModes(); renderFilters(); renderShelf(); update();
 })();
 </script>
+<footer class="site-foot" id="siteFoot">Want to help for real? <a href="https://midwestfoodbank.org/donate/?utm_source=build-a-box&amp;utm_medium=web&amp;utm_campaign=mfb-games&amp;utm_content=footer" target="_blank" rel="noopener">Give</a> or visit <a href="https://midwestfoodbank.org/" target="_blank" rel="noopener">midwestfoodbank.org</a> to volunteer.</footer>
+<script>if (new URLSearchParams(location.search).get("kiosk") === "1") document.getElementById("siteFoot").remove();</script>
 </body>
 </html>
