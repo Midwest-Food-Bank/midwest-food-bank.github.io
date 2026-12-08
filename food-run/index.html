@@ -221,10 +221,18 @@
   .cta { background: var(--stone); border-radius: 12px; padding: 16px; margin-top: 16px; }
   .cta a { text-decoration: none; }
 </style>
+<style>
+  header .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: relative; z-index: 2; }
+  a.home { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 999px;
+    background: rgba(255,255,255,.18); border: 2px solid rgba(255,255,255,.75); color: #fff; text-decoration: none;
+    font-weight: 900; font-size: 14px; letter-spacing: 0; text-transform: none; opacity: 1; }
+  a.home:hover { background: #fff; color: #ed4056; }
+  a.home:focus-visible { outline: 3px solid #ffc415; outline-offset: 2px; }
+</style>
 </head>
 <body>
 <header>
-  <div class="brand">Midwest Food Bank</div>
+  <div class="brand"><a class="home" href="../">← All games</a> Midwest Food Bank</div>
   <div class="hud"><h1 id="hudTitle">Food Run</h1><button class="sbtn" id="musicBtn"></button><button class="sbtn" id="voiceBtn"></button><span class="pill" id="hudScore"></span><span class="pill" id="hudTime"></span></div>
 </header>
 <main id="screen"></main>

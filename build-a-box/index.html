@@ -284,11 +284,19 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
 </style>
+<style>
+  header .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: relative; z-index: 2; }
+  a.home { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 999px;
+    background: rgba(255,255,255,.18); border: 2px solid rgba(255,255,255,.75); color: #fff; text-decoration: none;
+    font-weight: 900; font-size: 14px; letter-spacing: 0; text-transform: none; opacity: 1; }
+  a.home:hover { background: #fff; color: #ed4056; }
+  a.home:focus-visible { outline: 3px solid #ffc415; outline-offset: 2px; }
+</style>
 </head>
 <body>
 
 <header>
-  <div class="brand">Midwest Food Bank</div>
+  <div class="brand"><a class="home" href="../">← All games</a> Midwest Food Bank</div>
   <h1>Build a Box</h1>
   <p class="tag" id="modeBlurb"></p>
   <div class="modes" id="modes" role="group" aria-label="Game mode"></div>
