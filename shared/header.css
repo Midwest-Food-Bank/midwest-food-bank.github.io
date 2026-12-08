@@ -1,0 +1,20 @@
+/* One header size for every game page and the landing page.
+   Loaded after each page's own styles, so these win. */
+header {
+  padding: 16px max(5vw, 16px) !important;
+  display: flex; flex-direction: column; justify-content: center;
+}
+@media (min-width: 700px) {
+  header { height: 230px; }
+}
+header h1, header .hud h1 {
+  font-size: clamp(30px, 4vw, 44px) !important; line-height: 1.05 !important;
+  margin: 6px 0 6px !important; letter-spacing: -.01em; font-weight: 900;
+}
+header .tag, header .sub {
+  font-size: 16px !important; line-height: 1.45 !important; max-width: 78ch; opacity: .95;
+  margin: 0 0 12px !important;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+header .modes { margin-top: 0 !important; }
+header .brand { margin: 0; }

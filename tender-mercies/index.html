@@ -136,6 +136,7 @@
     url("../shared/assets/photos/tm-packing.jpg") center 35% / cover var(--red); }
   header::after { display: none; }
 </style>
+<link rel="stylesheet" href="../shared/header.css">
 <style>
   header .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: relative; z-index: 2; }
   a.home { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 999px;
@@ -479,7 +480,7 @@
     document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
     $("blurb").textContent = mode === "practice"
       ? "Practice the recipe with no clock. One scoop of each, then seal the bag."
-      : `Your volunteer group has ${mode === "90" ? "1½ hours" : "1 hour"} on the line (the clock runs fast: one second is one minute). Follow the glowing bins, seal as many good bags as you can. The clock and music start with your first scoop.`;
+      : `Your group has ${mode === "90" ? "1½ hours" : "1 hour"} on the line, one second per minute. Follow the glowing bins and seal as many good bags as you can. The clock starts with your first scoop.`;
     $("case").innerHTML = "";
     newBag(); showFact();
     $("sealBtn").textContent = "Seal it (Space)";
