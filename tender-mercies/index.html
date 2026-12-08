@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+<title>Pack Tender Mercies · Midwest Food Bank</title>
+<meta name="claude:search" content="A food-bank packing game where you scoop rice, pinto beans, soy protein and seasoning into clear meal bags, then seal them before the shift clock runs out. Single-serving orders need instant rice. Results show servings packed and what they cost, with a picker for the nearest food bank location and links to give or volunteer.">
+<style>
+  /* VOICE: cheerful volunteer-night energy, plain words for kids and donors
+     IDEA: the hand-packing table at MFB Morton: bins, a funnel, a bag on a scale, a case filling up
+     PICTURE: a big clear bag on a scale whose colored layers grow scoop by scoop
+     COLOUR and TYPE: MFB red header, stone table, gold accents; Outfit heavy for numbers
+     LAYOUT: order ticket and bins left, bag centered and large, shift stats and case right; stacks on phones */
+  :root { --red:#ed4056; --red-d:#c92d42; --green:#293a2c; --ink:#000022; --gold:#ffc415; --stone:#f6f3ed; --line:#e4ded2; --muted:#5c5f6b; --steel:#c9ced6; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; }
+  body { font: 16px/1.5 "Outfit", system-ui, sans-serif; background: var(--stone); color: var(--ink); overflow-x: clip; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  header { background: var(--red); color: #fff; padding: 22px max(5vw,16px) 20px; position: relative; overflow: hidden; }
+  header::after { content: ""; position: absolute; right: -40px; bottom: -40px; width: 130px; height: 130px; border-top-left-radius: 100%; background: var(--gold); }
+  .brand { font-weight: 900; font-size: 13px; opacity: .95; }
+  h1 { margin: 2px 0 4px; font-size: clamp(32px, 5vw, 48px); line-height: 1.05; font-weight: 900; }
+  .tag { margin: 0 0 12px; max-width: 60ch; }
+  .modes { display: flex; flex-wrap: wrap; gap: 8px; position: relative; z-index: 1; }
+  .modes button { border: 2px solid #fff; background: transparent; color: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 700; min-height: 44px; }
+  .modes button[aria-pressed=true] { background: #fff; color: var(--red); }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 20px max(3vw,12px) 40px; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr) minmax(0,.9fr); gap: 18px; align-items: start; }
+  .card { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 1px 0 var(--line), 0 8px 24px rgba(0,0,34,.06); }
+  h2 { font-size: 18px; margin: 0 0 10px; font-weight: 900; }
+
+  .ticket { border: 2px dashed var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; background: #fffdf7; }
+  .ticket .kind { font-weight: 900; font-size: 20px; }
+  .ticket .kind small { font-weight: 700; color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .ticket ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+  .ticket li { display: flex; gap: 8px; align-items: center; font-weight: 700; }
+  .ticket li .chk { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--line); display: grid; place-items: center; font-size: 14px; flex: none; }
+  .ticket li.done .chk { background: var(--green); border-color: var(--green); color: #fff; }
+  .ticket li.over .chk { background: var(--red); border-color: var(--red); color: #fff; }
+  .ticket .tip { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+
+  .bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
+  .bin { border: 0; border-radius: 14px; padding: 10px 8px 10px; background: #eef0f3; text-align: center; min-height: 104px; display: grid; gap: 6px; justify-items: center; align-content: center;
+    box-shadow: inset 0 -5px 0 rgba(0,0,34,.08); transition: transform .08s; }
+  .bin.next { background: #fff3c4; box-shadow: 0 0 0 4px var(--gold), inset 0 -5px 0 rgba(0,0,34,.08); animation: nudge 1.1s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(-3px); } }
+  .btn.ready { animation: nudge 1.1s ease-in-out infinite; box-shadow: 0 0 0 4px var(--gold), inset 0 -4px 0 var(--red-d); }
+  .bin:active, .bin.hit { transform: translateY(3px) scale(.98); }
+  .bin svg { width: 64px; height: 40px; }
+  .bin b { font-size: 14px; line-height: 1.15; }
+  .bin kbd { font: 700 11px/1 system-ui; background: #fff; border-radius: 5px; padding: 3px 6px; color: var(--muted); }
+
+  .stage { display: grid; justify-items: center; gap: 12px; }
+  .bagwrap { width: 100%; max-width: 380px; aspect-ratio: 1 / 1.05; position: relative; }
+  .bagwrap > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #bagG { transition: transform .45s cubic-bezier(.5,-.3,.6,1.2), opacity .45s; transform-origin: 160px 200px; }
+  #bagG.away { transform: translate(260px, 20px) scale(.3) rotate(18deg); opacity: 0; }
+  #bagG.reject { transform: translate(-260px, 40px) rotate(-25deg); opacity: 0; }
+  .layer { animation: pour .28s ease-out; transform-box: fill-box; transform-origin: bottom; }
+  @keyframes pour { from { transform: scaleY(0); } }
+  .row2 { display: flex; gap: 10px; width: 100%; max-width: 380px; }
+  .btn { flex: 1; border: 0; border-radius: 12px; padding: 12px 14px; font-weight: 900; min-height: 48px; }
+  .btn.primary { background: var(--red); color: #fff; box-shadow: inset 0 -4px 0 var(--red-d); }
+  .btn.ghost { background: #fff; color: var(--ink); border: 2px solid var(--line); }
+  .btn:disabled { opacity: .45; cursor: default; }
+
+  .hud { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat { background: var(--stone); border-radius: 12px; padding: 10px; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .stat b { display: block; font-size: 30px; line-height: 1.1; color: var(--ink); font-weight: 900; font-variant-numeric: tabular-nums; }
+  .stat.time { grid-column: 1 / -1; background: var(--ink); color: #c9cbe0; }
+  .stat.time b { color: var(--gold); font-size: 40px; }
+  .stat.time.low b { color: #ff8796; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .5; } }
+  .timebar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); margin-top: 6px; overflow: hidden; }
+  .timebar i { display: block; height: 100%; background: var(--gold); width: 100%; transition: width .25s linear; }
+  .case { background: #c8955c; border-radius: 10px; padding: 10px; min-height: 92px; display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; box-shadow: inset 0 -6px 0 #a87644; }
+  .case i { width: 22px; height: 30px; border-radius: 4px 4px 6px 6px; background: linear-gradient(#fff 0 26%, #f4efe3 26% 46%, #b8714a 46% 66%, #d6b47c 66% 86%, #e9a93a 86%); box-shadow: 0 1px 2px rgba(0,0,0,.3); animation: drop .3s ease-out; }
+  .case i.s { width: 15px; height: 21px; background: linear-gradient(#fff 0 26%, #fff6d6 26% 46%, #b8714a 46% 66%, #d6b47c 66% 86%, #e9a93a 86%); }
+  @keyframes drop { from { transform: translateY(-14px); opacity: 0; } }
+  .caselabel { font-size: 13px; color: var(--muted); font-weight: 700; margin: 6px 0 12px; }
+  .fact { font-size: 14px; background: #fff7d6; border-radius: 12px; padding: 10px 12px; margin: 0; }
+  .fact b { display: block; font-size: 12px; color: var(--green); }
+  .sound { margin-top: 12px; background: none; border: 0; color: var(--muted); font-size: 13px; font-weight: 700; min-height: 44px; padding: 0; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 700; transition: .25s; z-index: 60; max-width: calc(100vw - 32px); text-align: center; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.bad { background: var(--red); }
+  .toast.good { background: var(--green); }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,34,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal-bg.show { display: flex; }
+  .modal { background: #fff; border-radius: 20px; max-width: 520px; width: 100%; max-height: calc(100vh - 32px); overflow-y: auto; animation: pop .3s ease-out; }
+  @keyframes pop { from { transform: scale(.92); opacity: 0; } }
+  .modal .top { background: var(--red); color: #fff; padding: 24px; text-align: center; position: relative; overflow: hidden; }
+  .modal .top::after { content: ""; position: absolute; right: -30px; bottom: -30px; width: 90px; height: 90px; border-top-left-radius: 100%; background: var(--gold); }
+  .modal .stars { font-size: 30px; letter-spacing: 4px; }
+  .modal h3 { margin: 0; font-size: 26px; font-weight: 900; }
+  .modal .sub { margin: 6px 0 0; }
+  .modal .body { padding: 20px 22px 22px; }
+  .big { text-align: center; margin: 0 0 14px; }
+  .big b { display: block; font-size: 54px; line-height: 1; color: var(--red); font-weight: 900; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .facts div { background: var(--stone); border-radius: 10px; padding: 10px 6px; text-align: center; font-size: 12px; color: var(--muted); font-weight: 700; }
+  .facts b { display: block; font-size: 20px; color: var(--ink); font-weight: 900; white-space: nowrap; }
+  .cta { background: var(--stone); border-radius: 12px; padding: 14px; text-align: center; margin-bottom: 14px; }
+  .cta p { margin: 0 0 10px; font-size: 15px; }
+  .cta .row { display: flex; gap: 8px; }
+  .cta a { flex: 1; text-decoration: none; border-radius: 10px; padding: 12px; font-weight: 900; color: #fff; }
+  .cta a.give { background: var(--red); } .cta a.vol { background: var(--green); }
+  .picker { text-align: left; margin: 0 0 12px; display: grid; gap: 8px; }
+  .pk-row { display: grid; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .pk-row select { font: inherit; font-size: 16px; color: var(--ink); font-weight: 700; min-height: 44px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; background: #fff; width: 100%; }
+  .pk-state select { font-weight: 400; }
+  .pk-hint { margin: 0; font-size: 13px; color: var(--green); font-weight: 700; }
+  .pk-hint:empty { display: none; }
+  .note { font-size: 12px; color: var(--muted); text-align: center; margin: 10px 0 0; }
+
+  @media (max-width: 980px) { main { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .side { grid-column: 1 / -1; } }
+  @media (max-width: 640px) {
+    main { grid-template-columns: minmax(0,1fr); }
+    .stage { order: -1; } .side { order: 2; }
+    .bins { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; }
+    .bin { min-height: 84px; padding: 6px 2px; } .bin svg { width: 44px; height: 28px; } .bin b { font-size: 12px; } .bin kbd { display: none; }
+    .bagwrap { max-width: 300px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Midwest Food Bank</div>
+  <h1>Pack Tender Mercies</h1>
+  <p class="tag" id="blurb"></p>
+  <div class="modes" role="group" aria-label="Game mode">
+    <button type="button" data-mode="60">1-hour shift</button>
+    <button type="button" data-mode="90">1½-hour shift</button>
+    <button type="button" data-mode="practice">Practice</button>
+  </div>
+</header>
+
+<main>
+  <section class="card" aria-labelledby="orderH">
+    <h2 id="orderH">Order ticket</h2>
+    <div class="ticket" id="ticket"></div>
+    <h2>Scoop from the bins</h2>
+    <div class="bins" id="bins"></div>
+  </section>
+
+  <section class="card stage" aria-label="Packing table">
+    <div class="bagwrap">
+      <svg viewBox="0 0 320 340" role="img" aria-labelledby="bagT"><title id="bagT">The bag on the scale</title>
+        <defs>
+          <clipPath id="bagClip"><path id="bagShape" d=""/></clipPath>
+          <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".18" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>
+        </defs>
+        <!-- funnel -->
+        <path d="M110 6 H210 L178 50 V64 H142 V50 Z" fill="#c9ced6" stroke="#9aa1ac" stroke-width="2"/>
+        <rect x="142" y="58" width="36" height="8" fill="#9aa1ac"/>
+        <!-- scale -->
+        <rect x="58" y="292" width="204" height="18" rx="6" fill="#9aa1ac"/>
+        <path d="M74 310 h172 l10 22 H64 Z" fill="#293a2c"/>
+        <rect x="120" y="314" width="80" height="15" rx="3" fill="#0b1a0e"/>
+        <text id="readout" x="160" y="325.5" text-anchor="middle" font-size="11" font-weight="700" fill="#7dff9b" font-family="ui-monospace, Menlo, monospace">0 / 4 SCOOPS</text>
+        <g id="bagG">
+          <g clip-path="url(#bagClip)"><g id="fill"></g></g>
+          <use href="#bagShape" fill="url(#shine)"/>
+          <use href="#bagShape" fill="none" stroke="#8d96a3" stroke-width="2.5"/>
+          <g id="label"></g>
+          <rect id="sealBar" x="0" y="0" width="0" height="0" rx="2" fill="#ed4056"/>
+        </g>
+      </svg>
+    </div>
+    <div class="row2">
+      <button class="btn ghost" id="dumpBtn" type="button">Dump bag</button>
+      <button class="btn primary" id="sealBtn" type="button">Seal it (Space)</button>
+    </div>
+  </section>
+
+  <aside class="card side" aria-label="Your shift">
+    <div class="hud">
+      <div class="stat time" id="timeBox"><b id="timeLeft">1:00</b>shift time left<div class="timebar"><i id="timeBar"></i></div></div>
+      <div class="stat"><b id="bagsN">0</b>bags sealed</div>
+      <div class="stat"><b id="servN">0</b>servings</div>
+    </div>
+    <h2>Your case</h2>
+    <div class="case" id="case" aria-live="polite"></div>
+    <p class="caselabel" id="caseLabel">Sealed bags land here.</p>
+    <p class="fact" id="fact"></p>
+    <button class="sound" id="soundBtn" type="button"></button>
+  </aside>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-bg" id="resultBg" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+  <div class="modal">
+    <div class="top">
+      <div class="stars" id="resStars"></div>
+      <h3 id="resTitle">Shift complete!</h3>
+      <p class="sub" id="resSub"></p>
+    </div>
+    <div class="body">
+      <p class="big"><b id="resServ">0</b>servings of Tender Mercies</p>
+      <div class="facts">
+        <div><b id="resBags">0</b>bags sealed</div>
+        <div><b id="resRej">0</b>bags redone</div>
+        <div><b id="resCost">$0</b>to make them</div>
+      </div>
+      <p class="fact" id="resFact"></p>
+      <div class="cta" style="margin-top:14px">
+        <p id="ctaText"></p>
+        <div class="picker" id="picker"></div>
+        <div class="row">
+          <a class="give" id="giveLink" target="_blank" rel="noopener">Give</a>
+          <a class="vol" id="volLink" target="_blank" rel="noopener">Volunteer</a>
+        </div>
+      </div>
+      <div class="row2" style="max-width:none">
+        <button class="btn ghost" id="closeBtn" type="button">Close</button>
+        <button class="btn primary" id="againBtn" type="button">Pack again</button>
+      </div>
+      <p class="note">Prototype. Servings per bag and cost are estimates.</p>
+    </div>
+  </div>
+</div>
+
+<script src="../shared/tm-data.js"></script>
+<script src="../shared/divisions.js"></script>
+<script src="../shared/music.js"></script>
+<script>
+{
+  const C = window.TM_CONFIG, ING = window.TM_INGREDIENTS, BAGS = window.TM_BAGS, FACTS = window.TM_FACTS;
+  const byId = Object.fromEntries(ING.map(i => [i.id, i]));
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const KIOSK = params.get("kiosk") === "1";
+  const money = n => "$" + (n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString());
+
+  // ---------- sound: shift music + effects (music.js) ----------
+  const M = window.Music, Snd = { pour: () => M.sfx.pour(), good: () => M.sfx.good(), bad: () => M.sfx.bad(), tick: () => M.sfx.tick(), end: () => M.sfx.end(), get on() { return M.on; }, toggle: () => M.toggle() };
+  const soundLabel = () => $("soundBtn").textContent = Snd.on ? "🔊 Music & sound on" : "🔇 Music & sound off";
+  $("soundBtn").onclick = () => { Snd.toggle(); soundLabel(); };
+  soundLabel();
+
+  // ---------- state ----------
+  // mode = "practice" or a shift length in minutes ("60", "90"). One real second = one shift minute.
+  let mode = ["practice", "60", "90"].includes(params.get("mode")) ? params.get("mode") : "60";
+  const minutes = () => mode === "practice" ? 0 : +mode;
+  const clockText = m => { m = Math.max(0, Math.ceil(m)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+  let S;
+  function fresh() {
+    clearInterval(S && S.timer);
+    S = { running: false, over: false, left: minutes(), timer: null, n: 0, good: 0, singles: 0, rej: 0, serv: 0, bag: null, busy: false, fact: 0 };
+  }
+
+  // ---------- drawing ----------
+  // Family bag is tall; single-serving bag is smaller. Bag body sits on the scale (bottom y = 292).
+  const SHAPES = {
+    family: { x: 92, w: 136, top: 78, bottom: 290 },
+    single: { x: 112, w: 96, top: 150, bottom: 290 },
+  };
+  const bagPath = s => `M${s.x} ${s.top} H${s.x + s.w} V${s.bottom - 14} Q${s.x + s.w} ${s.bottom} ${s.x + s.w - 14} ${s.bottom} H${s.x + 14} Q${s.x} ${s.bottom} ${s.x} ${s.bottom - 14} Z`;
+  function speckles(ing, x, y, w, h, seed) {
+    let r = seed * 9301 + 49297, out = "";
+    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    const n = Math.round(w * h / 90);
+    for (let i = 0; i < n; i++) {
+      const cx = x + rnd() * w, cy = y + rnd() * h;
+      out += ing.id === "beans"
+        ? `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="3.2" ry="2" transform="rotate(${Math.round(rnd() * 180)} ${cx.toFixed(1)} ${cy.toFixed(1)})" fill="${ing.dot}" opacity=".8"/>`
+        : `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${ing.id === "season" ? .9 : 1.3}" fill="${ing.dot}"/>`;
+    }
+    return out;
+  }
+  function drawBag(animateLast) {
+    const t = S.bag.type, s = SHAPES[t], rec = BAGS[t].recipe;
+    $("bagShape").setAttribute("d", bagPath(s));
+    const usable = (s.bottom - s.top) * .62, per = usable / rec.length;
+    $("fill").innerHTML = S.bag.scoops.map((id, i) => {
+      const ing = byId[id], y = s.bottom - per * (i + 1) - (i ? 0 : 2), h = per + (i ? 1 : 2) + 1;
+      const cls = animateLast && i === S.bag.scoops.length - 1 ? ' class="layer"' : "";
+      return `<g${cls}><path d="M${s.x - 2} ${y + 4} Q${s.x + s.w / 2} ${y - 5} ${s.x + s.w + 2} ${y + 4} V${y + h} H${s.x - 2} Z" fill="${ing.color}"/>${speckles(ing, s.x, y + 3, s.w, h - 3, i * 7 + S.n)}</g>`;
+    }).join("");
+    const lw = s.w - 24, lx = s.x + 12, ly = s.top + 16, lh = t === "family" ? 50 : 38;
+    $("label").innerHTML = `<rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="6" fill="#fff" opacity=".93"/>
+      <text x="${s.x + s.w / 2}" y="${ly + lh * .45}" text-anchor="middle" font-weight="900" font-size="${t === "family" ? 15 : 11}" fill="#293a2c" font-family="Outfit, system-ui">Tender Mercies</text>
+      <text x="${s.x + s.w / 2}" y="${ly + lh * .8}" text-anchor="middle" font-weight="700" font-size="${t === "family" ? 9 : 7.5}" fill="#ed4056" font-family="Outfit, system-ui">${t === "family" ? "FAMILY SIZE" : "SINGLE SERVING"}</text>`;
+    const sb = $("sealBar");
+    if (S.bag.sealed) { sb.setAttribute("x", s.x - 3); sb.setAttribute("y", s.top - 4); sb.setAttribute("width", s.w + 6); sb.setAttribute("height", 9); }
+    else sb.setAttribute("width", 0);
+    $("readout").textContent = `${S.bag.scoops.length} / ${rec.length} SCOOPS`;
+  }
+  function guide() {
+    const counts = {}; S.bag.scoops.forEach(id => counts[id] = (counts[id] || 0) + 1);
+    const nx = BAGS[S.bag.type].recipe.find(id => !counts[id]);
+    document.querySelectorAll(".bin").forEach(b => b.classList.toggle("next", !S.over && b.dataset.id === nx));
+    $("sealBtn").classList.toggle("ready", !S.over && !nx && !problem());
+  }
+  function drawTicket() {
+    const b = BAGS[S.bag.type], counts = {};
+    S.bag.scoops.forEach(id => counts[id] = (counts[id] || 0) + 1);
+    $("ticket").innerHTML = `<div class="kind">${b.name}<small>bag ${S.n + 1} · ${b.servings} serving${b.servings > 1 ? "s" : ""}</small></div>
+      <ul>${b.recipe.map(id => { const c = counts[id] || 0; return `<li class="${c === 1 ? "done" : c > 1 ? "over" : ""}"><span class="chk">${c === 1 ? "✓" : c > 1 ? "!" : ""}</span>1 scoop ${byId[id].name}</li>`; }).join("")}</ul>
+      <p class="tip">${b.tip}</p>`;
+    guide();
+  }
+  function drawHud() {
+    $("bagsN").textContent = S.good; $("servN").textContent = S.serv;
+    const practice = mode === "practice";
+    $("timeBox").style.display = practice ? "none" : "";
+    $("timeLeft").textContent = clockText(S.left);
+    $("timeBar").style.width = (minutes() ? 100 * S.left / minutes() : 0) + "%";
+    $("timeBox").classList.toggle("low", !practice && S.running && S.left <= 10);
+    $("caseLabel").textContent = S.good ? `${S.good} bag${S.good > 1 ? "s" : ""} · ${S.serv} servings · ${money(S.serv * C.costPerServing)} of ingredients` : "Sealed bags land here.";
+    $("sealBtn").textContent = practice ? "Seal it (Space)" : (S.running ? "Seal it (Space)" : "Seal it (Space)");
+  }
+  function showFact() { $("fact").innerHTML = `<b>Did you know?</b>${FACTS[S.fact % FACTS.length]}`; S.fact++; }
+
+  // ---------- game flow ----------
+  function newBag() {
+    const single = C.singleServeEvery > 0 && S.n % C.singleServeEvery === C.singleServeEvery - 1;
+    S.bag = { type: single ? "single" : "family", scoops: [], sealed: false };
+    const g = $("bagG"); g.style.transition = "none"; g.classList.remove("away", "reject"); void g.getBoundingClientRect(); g.style.transition = "";
+    drawBag(false); drawTicket(); drawHud();
+  }
+  function start() {
+    if (S.running || S.over || mode === "practice") return;
+    S.running = true;
+    M.start(132);
+    const t0 = performance.now(), base = S.left, spm = C.secondsPerMinute;
+    S.timer = setInterval(() => {
+      const prev = Math.ceil(S.left);
+      S.left = base - (performance.now() - t0) / 1000 / spm;
+      if (Math.ceil(S.left) !== prev && S.left <= 10 && S.left > 0) Snd.tick();
+      drawHud();
+      if (S.left <= 0) { clearInterval(S.timer); S.running = false; S.over = true; M.stop(); Snd.end(); setTimeout(showResults, 400); }
+    }, 100);
+  }
+  function scoop(id) {
+    if (S.over || S.busy || !byId[id]) return;
+    start();
+    if (S.bag.scoops.length >= 6) return toast("That bag is overflowing. Dump it and start over.", "bad");
+    S.bag.scoops.push(id);
+    const b = document.querySelector(`.bin[data-id="${id}"]`);
+    if (b) { b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 120); }
+    Snd.pour(); drawBag(true); drawTicket();
+  }
+  function problem() {
+    const rec = BAGS[S.bag.type].recipe, counts = {};
+    S.bag.scoops.forEach(id => counts[id] = (counts[id] || 0) + 1);
+    if (!S.bag.scoops.length) return "The bag is empty.";
+    const wrongRice = S.bag.type === "single" ? counts.rice : counts.instant;
+    if (wrongRice) return S.bag.type === "single" ? "Single-serving bags need instant rice." : "Family bags use regular rice, not instant.";
+    const extra = Object.keys(counts).filter(id => counts[id] > 1);
+    if (extra.length) return `Too much ${byId[extra[0]].name.toLowerCase()}: one scoop of each.`;
+    const missing = rec.filter(id => !counts[id]);
+    if (missing.length) return `Missing ${missing.map(id => byId[id].name.toLowerCase()).join(" and ")}.`;
+    return "";
+  }
+  function seal() {
+    if (S.over || S.busy) return;
+    if (!S.bag.scoops.length) return toast("Scoop something in first.", "bad");
+    start();
+    const why = problem(), g = $("bagG");
+    S.busy = true;
+    if (why) {
+      S.rej++; Snd.bad(); toast("Quality check: " + why, "bad");
+      g.classList.add("reject");
+    } else {
+      const b = BAGS[S.bag.type];
+      S.good++; S.serv += b.servings; if (S.bag.type === "single") S.singles++;
+      S.bag.sealed = true; drawBag(false); Snd.good();
+      toast(`Sealed! +${b.servings} serving${b.servings > 1 ? "s" : ""}`, "good");
+      const i = document.createElement("i"); if (S.bag.type === "single") i.className = "s";
+      const cs = $("case"); if (cs.children.length >= 40) cs.firstElementChild.remove(); cs.appendChild(i);
+      setTimeout(() => g.classList.add("away"), 120);
+      if (S.good % 3 === 0) showFact();
+    }
+    setTimeout(() => { S.n++; S.busy = false; if (!S.over) newBag(); }, why ? 650 : 560);
+  }
+  function dump() {
+    if (S.over || S.busy || !S.bag.scoops.length) return;
+    S.bag.scoops = []; drawBag(false); drawTicket();
+  }
+
+  let toastT;
+  function toast(msg, kind) {
+    const t = $("toast"); t.textContent = msg; t.className = "toast show " + (kind || "");
+    clearTimeout(toastT); toastT = setTimeout(() => t.className = "toast", 1700);
+  }
+
+  // ---------- results + give ----------
+  let picker = null;
+  function syncGive() {
+    if (!picker || !S) return;
+    const stars = starsFor(S.good);
+    $("giveLink").href = picker.giveUrl({ utm_content: `${mode}-stars-${stars}` });
+    $("giveLink").textContent = picker.giveLabel();
+    $("volLink").href = picker.volunteerUrl();
+  }
+  const mountPicker = () => window.MFBPicker && MFBPicker.mount($("picker"), { source: "tender-mercies-game", kiosk: KIOSK, onChange: api => { picker = api; syncGive(); } });
+  mountPicker();
+
+  function starsFor(n) { const h = (minutes() || 60) / 60; return C.starsPerHour.filter(t => n >= t * h).length; }
+  const nextStarAt = st => C.starsPerHour[st] ? Math.ceil(C.starsPerHour[st] * (minutes() || 60) / 60) : 0;
+  function showResults() {
+    clearInterval(S.timer); S.running = false; S.over = true; M.stop();
+    const st = starsFor(S.good), cost = S.serv * C.costPerServing;
+    $("resStars").textContent = "★".repeat(st) + "☆".repeat(3 - st);
+    $("resTitle").textContent = mode === "practice" ? "Nice packing!" : st === 3 ? "Packing pro!" : st ? "Shift complete!" : "Shift's over!";
+    $("resSub").textContent = mode === "practice" ? "Ready for the clock? Try a 1-hour shift."
+      : st === 3 ? "You kept the line moving and every bag passed." : `${nextStarAt(st) - S.good} more good bag${nextStarAt(st) - S.good === 1 ? "" : "s"} next time for another star.`;
+    $("resServ").textContent = S.serv;
+    $("resBags").textContent = S.good;
+    $("resRej").textContent = S.rej;
+    $("resCost").textContent = money(cost);
+    $("resFact").innerHTML = `<b>Did you know?</b>${FACTS[4 % FACTS.length]}`;
+    $("ctaText").innerHTML = S.serv
+      ? `Your ${S.serv} servings cost about <b>${money(cost)}</b> in ingredients. A gift to Midwest Food Bank keeps real bags like these going out.`
+      : "Midwest Food Bank volunteers pack Tender Mercies meals for families here and around the world.";
+    syncGive();
+    $("resultBg").classList.add("show");
+    $("againBtn").focus();
+  }
+  function hideResults() { $("resultBg").classList.remove("show"); }
+
+  // ---------- setup ----------
+  function binSvg(ing) {
+    return `<svg viewBox="0 0 64 40" aria-hidden="true"><path d="M4 10 H60 L54 38 H10 Z" fill="#9aa1ac"/><path d="M6 12 Q32 2 58 12 L56 18 H8 Z" fill="${ing.color}"/>${speckles(ing, 10, 6, 44, 10, ing.key)}<path d="M4 10 H60 L58 16 H6 Z" fill="#c9ced6" opacity=".55"/></svg>`;
+  }
+  $("bins").innerHTML = ING.map(i => `<button type="button" class="bin" data-id="${i.id}" title="${i.note || i.name}">${binSvg(i)}<b>${i.name}</b><kbd>${i.key}</kbd></button>`).join("");
+  $("bins").addEventListener("click", e => { const b = e.target.closest(".bin"); if (b) scoop(b.dataset.id); });
+  $("sealBtn").onclick = seal;
+  $("dumpBtn").onclick = dump;
+  $("againBtn").onclick = () => { hideResults(); reset(); };
+  $("closeBtn").onclick = hideResults;
+  $("resultBg").addEventListener("click", e => { if (e.target === e.currentTarget) hideResults(); });
+  document.addEventListener("keydown", e => {
+    if (e.target.closest && e.target.closest("select")) return;
+    if (e.key === "Escape") return hideResults();
+    if ($("resultBg").classList.contains("show")) return;
+    const ing = ING.find(i => i.key === e.key);
+    if (ing) { e.preventDefault(); scoop(ing.id); }
+    else if (e.key === " " || e.key === "Enter") { if (e.target.tagName === "BUTTON" && e.key === "Enter") return; e.preventDefault(); seal(); }
+    else if (e.key === "Backspace") dump();
+  });
+  document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { mode = b.dataset.mode; reset(); });
+
+  function reset() {
+    fresh();
+    document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+    $("blurb").textContent = mode === "practice"
+      ? "Practice the recipe with no clock. One scoop of each, then seal the bag."
+      : `Your volunteer group has ${mode === "90" ? "1½ hours" : "1 hour"} on the line (the clock runs fast: one second is one minute). Follow the glowing bins, seal as many good bags as you can. The clock and music start with your first scoop.`;
+    $("case").innerHTML = "";
+    newBag(); showFact();
+    $("sealBtn").textContent = "Seal it (Space)";
+    finishBtn();
+  }
+  // Practice has no clock, so it gets a "Done" button under the case.
+  function finishBtn() {
+    let f = $("doneBtn");
+    if (mode !== "practice") { if (f) f.remove(); return; }
+    if (!f) { f = document.createElement("button"); f.id = "doneBtn"; f.type = "button"; f.className = "btn ghost"; f.style.cssText = "width:100%;margin-top:12px"; f.textContent = "I'm done packing"; f.onclick = showResults; $("caseLabel").after(f); }
+  }
+
+  if (KIOSK) {
+    let idle;
+    const resetIdle = () => { clearTimeout(idle); idle = setTimeout(() => { hideResults(); mode = "60"; mountPicker(); reset(); window.scrollTo(0, 0); }, C.kioskIdleSeconds * 1000); };
+    ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, resetIdle));
+    resetIdle();
+    document.querySelectorAll("a[target=_blank]").forEach(a => a.removeAttribute("target"));
+  }
+  reset();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+<title>Food Run · Midwest Food Bank</title>
+<style>
+  :root {
+    --red: #ed4056; --red-dark: #c92d42; --green: #293a2c; --ink: #000022; --gold: #ffc415;
+    --stone: #f6f3ed; --line: #e4ded2; --muted: #5c5f6b; --ok: #2f8a4a; --bad: #c92d42;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Outfit", system-ui, sans-serif; background: var(--stone); color: var(--ink);
+    -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  header { background: var(--red); color: #fff; padding: 14px 24px; position: relative; overflow: hidden; }
+  header::after { content: ""; position: absolute; right: -40px; bottom: -40px; width: 120px; height: 120px;
+    border-top-left-radius: 100%; background: var(--gold); }
+  .brand { font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
+  .hud { display: flex; align-items: center; gap: 16px; position: relative; z-index: 1; padding-right: 70px; }
+  .hud h1 { font-weight: 900; font-size: clamp(22px, 3vw, 32px); margin: 0; flex: 1; letter-spacing: -.01em; }
+  .sbtn { border: 2px solid rgba(255,255,255,.6); background: transparent; color: #fff; border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .sbtn:hover { background: rgba(255,255,255,.15); }
+  @media (max-width: 700px) { .sbtn { font-size: 0; padding: 5px 8px; } .sbtn::first-letter { font-size: 16px; } }
+  .hud .pill { background: rgba(255,255,255,.18); border-radius: 999px; padding: 6px 14px; font-weight: 900; font-size: 16px; white-space: nowrap; }
+  .hud .pill:empty { display: none; }
+  .hud .pill.low { background: var(--gold); color: var(--ink); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 20px 48px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .muted { color: var(--muted); }
+  h2 { font-weight: 900; font-size: 26px; margin: 0 0 6px; }
+  h3 { font-weight: 900; font-size: 18px; margin: 0 0 8px; }
+  .btn { border: 0; border-radius: 12px; padding: 14px 22px; font-weight: 900; font-size: 18px; background: var(--red); color: #fff; }
+  .btn:hover { background: var(--red-dark); }
+  .btn.alt { background: var(--green); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--line); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  /* toast */
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff;
+    padding: 12px 18px; border-radius: 12px; font-weight: 700; opacity: 0; transition: all .2s; pointer-events: none; z-index: 50; max-width: 90vw; text-align: center; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.good { background: var(--ok); } #toast.bad { background: var(--bad); }
+
+  /* home */
+  .path { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 20px 0; }
+  @media (max-width: 800px) { .path { grid-template-columns: 1fr 1fr; } }
+  .step { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 16px 12px; text-align: center; position: relative; }
+  .step:hover { border-color: var(--red); }
+  .step .ic { font-size: 40px; display: block; }
+  .step .n { position: absolute; top: 8px; left: 10px; font-weight: 900; color: var(--muted); font-size: 13px; }
+  .step b { display: block; margin-top: 6px; font-size: 16px; }
+  .step .st { color: var(--gold); font-size: 18px; letter-spacing: 2px; min-height: 22px; display: block; margin-top: 4px; text-shadow: 0 0 1px #a07800; }
+  .stars { color: var(--gold); letter-spacing: 4px; font-size: 44px; text-shadow: 0 1px 0 #a07800; }
+  .stars .off { color: #e0dccf; text-shadow: none; }
+
+  .intro { display: grid; grid-template-columns: 120px 1fr; gap: 20px; align-items: start; max-width: 760px; margin: 20px auto; }
+  .intro .big { font-size: 96px; text-align: center; line-height: 1; }
+  .intro ul { padding-left: 20px; margin: 10px 0 16px; line-height: 1.5; }
+  .real { background: var(--stone); border-left: 4px solid var(--gold); padding: 10px 14px; border-radius: 8px; font-size: 15px; margin-bottom: 16px; }
+
+  /* stage 1: pickup */
+  .pick { display: grid; grid-template-columns: 1fr 330px; gap: 16px; }
+  @media (max-width: 900px) { .pick { grid-template-columns: 1fr; } }
+  .map { position: relative; aspect-ratio: 100 / 62; background: #e9efe3; border-radius: 14px; border: 1px solid var(--line); overflow: hidden;
+    background-image: linear-gradient(rgba(41,58,44,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(41,58,44,.06) 1px, transparent 1px); background-size: 5% 8%; }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stop, .wh { position: absolute; transform: translate(-50%, -50%); border: 3px solid #fff; background: #fff; border-radius: 14px;
+    padding: 6px 8px; text-align: center; box-shadow: 0 3px 10px rgba(0,0,34,.12); min-width: 92px; }
+  .stop .ic, .wh .ic { font-size: 28px; display: block; line-height: 1.1; }
+  .stop .nm { font-weight: 700; font-size: 12px; display: block; }
+  .stop .lb { font-size: 12px; color: var(--muted); display: block; }
+  .stop .tag { position: absolute; top: -10px; right: -8px; font-size: 10px; font-weight: 900; background: var(--ink); color: #fff; border-radius: 6px; padding: 2px 5px; }
+  .stop .ord { position: absolute; top: -12px; left: -10px; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 900; font-size: 13px; display: none; align-items: center; justify-content: center; }
+  .stop.on .ord { display: flex; }
+  .wh { background: var(--red); color: #fff; border-color: var(--red); font-weight: 900; font-size: 12px; }
+  .truckm { position: absolute; transform: translate(-50%, -110%); font-size: 34px; transition-property: left, top; transition-timing-function: linear; pointer-events: none; z-index: 5; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tab { flex: 1; border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 10px; font-weight: 900; text-align: left; }
+  .tab[aria-pressed="true"] { border-color: currentColor; }
+  .tab .s { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+  .meter { height: 12px; background: var(--stone); border-radius: 6px; overflow: hidden; margin: 6px 0 2px; }
+  .meter > i { display: block; height: 100%; background: var(--green); width: 0; transition: width .2s; }
+  .warn { color: var(--bad); font-weight: 700; }
+  .rlist { list-style: none; padding: 0; margin: 6px 0 0; font-size: 14px; }
+  .rlist li { padding: 2px 0; }
+
+  /* stage 2: sort */
+  .sort { text-align: center; }
+  .belt2 { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 10px 0 16px; min-height: 200px; }
+  .nowcard { width: 240px; background: #fff; border: 3px solid var(--ink); border-radius: 18px; padding: 16px; position: relative; }
+  .nowcard .ic { font-size: 80px; line-height: 1.1; display: block; }
+  .nowcard .nm { font-weight: 900; font-size: 22px; display: block; }
+  .nowcard .wn { color: var(--bad); font-weight: 700; font-size: 15px; min-height: 20px; display: block; }
+  .nowcard.good { border-color: var(--ok); background: #eaf6ee; } .nowcard.bad { border-color: var(--bad); background: #fbe9ec; }
+  .tbar { height: 8px; background: var(--stone); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+  .tbar > i { display: block; height: 100%; background: var(--red); width: 100%; }
+  .upnext { display: flex; gap: 6px; opacity: .55; font-size: 32px; }
+  .zones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (max-width: 700px) { .zones { grid-template-columns: repeat(2, 1fr); } }
+  .zone { border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 14px 8px; font-weight: 900; font-size: 16px; }
+  .zone .ic { font-size: 36px; display: block; }
+  .zone .k { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+  .zone:hover { border-color: var(--red); }
+
+  /* stage 3: pack */
+  .pack { display: grid; grid-template-columns: 1fr 340px; gap: 16px; }
+  @media (max-width: 900px) { .pack { grid-template-columns: 1fr; } }
+  .order { background: var(--ink); color: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .order b { font-size: 20px; display: block; } .order span { opacity: .85; }
+  .belt { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; background: #3b3f48; padding: 14px 10px; border-radius: 14px;
+    background-image: repeating-linear-gradient(90deg, #3b3f48 0 22px, #444955 22px 24px); }
+  .belt.shift { animation: beltShift .3s ease-out; }
+  @keyframes beltShift { from { transform: translateX(14%); } to { transform: none; } }
+  .slot { aspect-ratio: 1; background: #fff; border: 0; border-radius: 12px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .slot .ic { font-size: 34px; line-height: 1.1; }
+  .slot .nm { font-size: 11px; font-weight: 700; line-height: 1.1; }
+  .slot .g { width: 10px; height: 10px; border-radius: 50%; margin-top: 3px; }
+  .slot.empty { background: transparent; }
+  .boxp .items { display: flex; flex-wrap: wrap; gap: 6px; min-height: 52px; background: #e8d2b4; border-radius: 10px; padding: 8px; margin: 8px 0; }
+  .boxp .it { border: 0; background: #fff; border-radius: 8px; padding: 2px 6px; font-size: 22px; }
+  .checks { list-style: none; padding: 0; margin: 8px 0 12px; font-size: 15px; }
+  .checks li { padding: 3px 0; display: flex; gap: 8px; align-items: center; }
+  .checks .t { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #b9b3a6; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; flex: none; }
+  .checks .ok .t { background: var(--ok); border-color: var(--ok); }
+  .checks .no .t { background: var(--bad); border-color: var(--bad); }
+
+  /* stage 4: agencies */
+  .agency { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+  @media (max-width: 900px) { .agency { grid-template-columns: 1fr; } }
+  .queue { display: flex; flex-direction: column; gap: 8px; min-height: 300px; }
+  .ag { border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 8px 10px; text-align: left; display: grid; grid-template-columns: 44px 1fr; gap: 2px 8px; align-items: center; }
+  .ag .ic { font-size: 32px; grid-row: span 2; }
+  .ag b { font-size: 15px; } .ag small { color: var(--muted); }
+  .ag .pat { grid-column: 1 / -1; height: 6px; background: var(--stone); border-radius: 3px; overflow: hidden; }
+  .ag .pat i { display: block; height: 100%; background: var(--ok); }
+  .ag.sel { border-color: var(--red); box-shadow: 0 0 0 3px rgba(237,64,86,.2); }
+  .doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .door { border: 3px dashed #b9b3a6; background: #fff; border-radius: 14px; padding: 12px; min-height: 230px; text-align: center; position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .door .lbl { font-weight: 900; font-size: 16px; } .door .ty { font-size: 13px; color: var(--muted); }
+  .door .veh { font-size: 52px; min-height: 64px; }
+  .door .who { font-weight: 700; font-size: 14px; min-height: 20px; }
+  .door .prog { width: 100%; height: 10px; background: var(--stone); border-radius: 5px; overflow: hidden; }
+  .door .prog i { display: block; height: 100%; background: var(--green); width: 0; }
+  .door.hot { border-color: var(--red); border-style: solid; }
+  .hazard { position: absolute; inset: 0; background: rgba(201,45,66,.94); color: #fff; border-radius: 11px; display: none; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; gap: 6px; padding: 10px; }
+  .hazard .ic { font-size: 54px; animation: walk 1s infinite alternate; }
+  .hazard .go { background: #fff; color: var(--bad); border-radius: 10px; padding: 8px 14px; font-size: 18px; }
+  @keyframes walk { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+  .door.haz .hazard { display: flex; }
+
+  /* stage 5: disaster */
+  .dis { display: grid; grid-template-columns: 1fr 300px; gap: 16px; }
+  @media (max-width: 900px) { .dis { grid-template-columns: 1fr; } }
+  .palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+  .pal { border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 8px 4px; font-size: 13px; font-weight: 700; }
+  .pal .ic { font-size: 30px; display: block; } .pal small { color: var(--muted); font-weight: 400; display: block; }
+  .pal[aria-pressed="true"] { border-color: var(--red); box-shadow: 0 0 0 3px rgba(237,64,86,.2); }
+  .rig { display: flex; align-items: stretch; }
+  .trailer { flex: 1; display: grid; grid-template-columns: repeat(13, 1fr); grid-template-rows: 1fr 1fr; gap: 4px; background: #d9d4c7; padding: 8px; border-radius: 10px 0 0 10px; border: 3px solid #9c9686; }
+  .cab { width: 70px; background: var(--red); border-radius: 0 22px 10px 0; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; writing-mode: vertical-rl; font-size: 13px; }
+  .ps { aspect-ratio: 1; border: 2px dashed #b3ad9e; background: #ece8de; border-radius: 6px; font-size: 22px; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .ps.full { border-style: solid; border-color: #8b6a43; background: #c8955c; }
+  .ps.front { background-color: #e5e0d4; } .ps.full.front { background: #c8955c; }
+  .lbls { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin: 4px 70px 0 4px; }
+  .road { position: relative; height: 90px; background: linear-gradient(#e9efe3 60%, #555 60%); border-radius: 12px; overflow: hidden; margin-top: 12px; }
+  .road .tr { position: absolute; left: 12px; top: 6px; font-size: 56px; transform: scaleX(-1); }
+  .road.go .tr { animation: drive 2.6s ease-in forwards; }
+  @keyframes drive { to { left: 105%; } }
+
+  /* guide + scenes */
+  .av { width: 100%; height: auto; display: block; }
+  .av .mo { display: none; } .talking.open .av .mo { display: inline; } .talking.open .av .mc { display: none; }
+  .guides { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0 4px; }
+  .gbtn { border: 3px solid var(--line); background: #fff; border-radius: 14px; padding: 6px 16px 6px 6px; display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 18px; }
+  .gbtn .gface { width: 64px; display: block; }
+  .gbtn[aria-pressed="true"] { border-color: var(--red); box-shadow: 0 0 0 3px rgba(237,64,86,.2); }
+  .scene { display: grid; grid-template-columns: 220px 1fr; gap: 24px; max-width: 920px; margin: 16px auto; align-items: start; }
+  @media (max-width: 700px) { .scene { grid-template-columns: 1fr; } .portrait { max-width: 180px; margin: 0 auto; } }
+  .portrait { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
+  .portrait b { display: block; font-size: 19px; margin-top: 6px; } .portrait small { color: var(--muted); }
+  .bubble { background: #fff; border: 3px solid var(--ink); border-radius: 18px; padding: 14px 20px; position: relative; font-size: 20px; line-height: 1.45; min-height: 110px; cursor: pointer; text-align: left; }
+  .bubble::before { content: ""; position: absolute; left: -15px; top: 36px; border: 13px solid transparent; border-left: 0; border-right-color: var(--ink); }
+  .bubble .when { font-size: 13px; font-weight: 900; color: var(--red); text-transform: uppercase; letter-spacing: .05em; }
+  .bubble p { margin: 4px 0 0; }
+  .choices { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+  .choice { text-align: left; border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 12px 16px; font-size: 18px; font-weight: 700; display: flex; align-items: center; animation: pop .25s ease-out backwards; }
+  .choice:nth-child(2) { animation-delay: .08s; } .choice:nth-child(3) { animation-delay: .16s; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+  .choice:hover { border-color: var(--red); }
+  .choice .k { flex: none; display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; align-items: center; justify-content: center; margin-right: 12px; font-weight: 900; }
+  .how { margin-top: 14px; } .how ul { padding-left: 20px; margin: 6px 0 12px; line-height: 1.5; }
+  .react { display: grid; grid-template-columns: 90px 1fr; gap: 16px; align-items: center; margin: 14px 0 4px; }
+  .react .bubble { font-size: 17px; min-height: 0; cursor: default; }
+  .daylog { text-align: left; line-height: 1.6; padding-left: 20px; margin: 4px 0 10px; }
+  .tag.urg { background: var(--red); }
+  .goal { background: var(--stone); border-radius: 10px; padding: 10px 12px 18px; margin-bottom: 12px; }
+  .goalhd { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; white-space: nowrap; } .goalhd span { color: #a07800; font-weight: 900; }
+  .goalbar { position: relative; height: 14px; background: #fff; border-radius: 7px; margin-top: 6px; }
+  .goalbar i { display: block; height: 100%; border-radius: 7px; background: var(--gold); width: 0; transition: width .2s; }
+  .goalbar .gt { position: absolute; top: 14px; font-size: 10px; color: #a07800; border-left: 2px solid #a07800; padding-left: 2px; line-height: 1.6; }
+  .goalbar .gt.end { transform: translateX(-100%); border-left: 0; border-right: 2px solid #a07800; padding: 0 2px 0 0; }
+  .goalbar .gt::before { content: ""; position: absolute; left: -2px; top: -14px; height: 14px; border-left: 2px solid rgba(0,0,34,.25); }
+
+  /* results */
+  .result { text-align: center; max-width: 620px; margin: 20px auto; }
+  .result .stat { font-size: 20px; margin: 10px 0 4px; font-weight: 700; }
+  .summary { width: 100%; border-collapse: collapse; margin: 16px 0; text-align: left; }
+  .summary td { padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  .summary td:last-child { color: var(--gold); text-shadow: 0 0 1px #a07800; white-space: nowrap; text-align: right; letter-spacing: 2px; }
+  .cta { background: var(--stone); border-radius: 12px; padding: 16px; margin-top: 16px; }
+  .cta a { text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Midwest Food Bank</div>
+  <div class="hud"><h1 id="hudTitle">Food Run</h1><button class="sbtn" id="musicBtn"></button><button class="sbtn" id="voiceBtn"></button><span class="pill" id="hudScore"></span><span class="pill" id="hudTime"></span></div>
+</header>
+<main id="screen"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="../shared/products.js"></script>
+<script src="../shared/foodrun-data.js"></script>
+<script src="../shared/voices/manifest.js" onerror="window.VOICE_FILES = {}"></script>
+<script>
+(() => {
+  "use strict";
+  // ---------------- helpers ----------------
+  const $ = id => document.getElementById(id);
+  const screen = $("screen");
+  const params = new URLSearchParams(location.search);
+  const KIOSK = params.get("kiosk") === "1";
+  const RC = window.RUN_CONFIG;
+  const fmt = n => Math.round(n).toLocaleString();
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const starsHtml = n => `<span class="stars">${"★".repeat(n)}<span class="off">${"★".repeat(3 - n)}</span></span>`;
+  const starsTxt = n => n == null ? "" : "★".repeat(n) + "☆".repeat(3 - n);
+
+  let cleanups = [];
+  const onCleanup = f => cleanups.push(f);
+  const cleanup = () => { cleanups.forEach(f => f()); cleanups = []; Snd.shush(); };
+  const every = (ms, f) => { const id = setInterval(f, ms); onCleanup(() => clearInterval(id)); return id; };
+  const later = (ms, f) => { const id = setTimeout(f, ms); onCleanup(() => clearTimeout(id)); return id; };
+  const listen = (t, ev, f) => { t.addEventListener(ev, f); onCleanup(() => t.removeEventListener(ev, f)); };
+
+  // ---------------- sound: music, voices, effects (all made in the browser, no files) ----------------
+  const Snd = (() => {
+    const store = (k, d) => { try { return localStorage.getItem("foodrun-" + k) ?? d; } catch { return d; } };
+    const save = (k, v) => { try { localStorage.setItem("foodrun-" + k, v); } catch {} };
+    let ctx, master, musicBus, sfxBus, noiseBuf;
+    let musicOn = store("music", "on") === "on";
+    let voice = store("voice2", "voice");         // voice | blips | off
+    let tempo = 104, step = 0, nextT = 0, timer = null;
+    function ensure() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+        ctx = new AC();
+        master = ctx.createGain(); master.gain.value = .9; master.connect(ctx.destination);
+        musicBus = ctx.createGain(); musicBus.gain.value = .07; musicBus.connect(master);
+        sfxBus = ctx.createGain(); sfxBus.gain.value = .16; sfxBus.connect(master);
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate * .05, ctx.sampleRate);
+        const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      return true;
+    }
+    const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+    function tone(freq, dur, { type = "square", bus = sfxBus, at = ctx.currentTime, vol = 1 } = {}) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .008); g.gain.exponentialRampToValueAtTime(.0005, at + dur);
+      o.connect(g); g.connect(bus); o.start(at); o.stop(at + dur + .03);
+    }
+    function tick(at, vol) {
+      const s = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 6000; g.gain.value = vol;
+      s.connect(f); f.connect(g); g.connect(musicBus); s.start(at);
+    }
+    // Folksy 4-bar loop: C - G - Am - F. 8th-note lead, root/fifth bass.
+    const LEAD = [72,76,79,76,72,76,79,81, 79,74,71,74,79,77,76,74, 76,72,69,72,76,77,76,72, 77,72,69,72,74,76,77,79,
+                  84,null,83,79,81,null,79,76, 79,null,77,74,71,74,77,79, 76,null,74,72,69,72,76,74, 72,null,69,72,74,null,72,null];
+    const BASS = [48,55,48,55, 43,50,43,50, 45,52,45,52, 41,48,41,48];
+    function schedule() {
+      const eighth = 60 / tempo / 2;
+      while (nextT < ctx.currentTime + .25) {
+        const i = step % LEAD.length;
+        if (LEAD[i] != null) tone(hz(LEAD[i]), eighth * .9, { bus: musicBus, at: nextT, vol: .55 });
+        if (i % 2 === 0) { tone(hz(BASS[(i / 2) % BASS.length]), eighth * 1.7, { type: "triangle", bus: musicBus, at: nextT, vol: 1.4 }); }
+        tick(nextT, i % 4 === 2 ? .5 : .18);
+        nextT += eighth; step++;
+      }
+    }
+    function startMusic() {
+      if (!musicOn || timer || !ensure()) return;
+      nextT = ctx.currentTime + .05; timer = setInterval(schedule, 60);
+    }
+    function stopMusic() { clearInterval(timer); timer = null; }
+
+    // ----- voices -----
+    // Recorded lines live in voices/<guide>/<key>.mp3; voices/manifest.js lists them with
+    // their length in seconds (window.VOICE_FILES). Lines without a recording fall back to blips.
+    let clip = null;
+    const shush = () => { if (clip) { clip.pause(); clip = null; } };
+    function speak(g, key) {
+      shush();
+      const dur = voice === "voice" && key ? window.VOICE_FILES?.[g.id]?.[key] : 0;
+      if (!dur) return 0;
+      clip = new Audio(`../shared/voices/${g.id}/${key}.mp3`); clip.volume = 1;
+      clip.play().catch(() => {});
+      return dur;
+    }
+    function blip(g, ch) {
+      if (!ctx || !/[a-z0-9]/i.test(ch)) return;
+      const base = g.blipHz || 200;
+      tone(base * (1 + ((ch.toLowerCase().charCodeAt(0) * 7) % 6) * .07), .055, { vol: .55 });
+    }
+
+    // ----- effects -----
+    const seq = (notes, gap, opts) => { if (!ensure()) return; notes.forEach((m, i) => tone(hz(m), .16, { ...opts, at: ctx.currentTime + i * gap })); };
+    const good = () => seq([76, 84], .08, { vol: .8 });
+    const bad = () => { if (!ensure()) return; tone(110, .22, { type: "sawtooth", vol: .7 }); tone(104, .22, { type: "sawtooth", vol: .7, at: ctx.currentTime + .02 }); };
+    const stars = n => seq([72, 76, 79, 84].slice(0, Math.max(1, n + 1)), .14, { type: "triangle", vol: 1.2 });
+
+    return {
+      ensure, startMusic, stopMusic, speak, blip, shush, good, bad, stars,
+      setTempo: t => tempo = t,
+      get musicOn() { return musicOn; }, get voice() { return voice; },
+      toggleMusic() { musicOn = !musicOn; save("music", musicOn ? "on" : "off"); musicOn ? startMusic() : stopMusic(); },
+      cycleVoice() { voice = { voice: "blips", blips: "off", off: "voice" }[voice]; save("voice2", voice); if (voice !== "voice") shush(); },
+    };
+  })();
+  // Browsers only allow sound after the first tap or key press.
+  ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => { Snd.ensure(); Snd.startMusic(); }, { once: true }));
+  function soundButtons() {
+    $("musicBtn").textContent = Snd.musicOn ? "🎵 Music on" : "🔇 Music off";
+    $("voiceBtn").textContent = { voice: "🗣️ Voice on", blips: "💬 Voice: blips", off: "🤐 Voice off" }[Snd.voice];
+  }
+
+  let toastT;
+  function toast(msg, kind = "") {
+    const t = $("toast"); t.textContent = msg; t.className = "show " + kind;
+    if (kind === "good") Snd.good(); else if (kind === "bad") Snd.bad();
+    clearTimeout(toastT); toastT = setTimeout(() => t.className = "", 1800);
+  }
+  function hud(title, score = "", time = "") {
+    $("hudTitle").textContent = title; $("hudScore").textContent = score; $("hudTime").textContent = time;
+  }
+  function setTime(sec) {
+    const p = $("hudTime"); p.textContent = sec == null ? "" : `⏱ ${Math.max(0, Math.ceil(sec))}s`;
+    p.classList.toggle("low", sec != null && sec <= 10);
+  }
+  const setScore = s => $("hudScore").textContent = s;
+
+  // Countdown that ticks every 100 ms. onTick(dtSeconds, left). Returns a stopper.
+  function countdown(seconds, onTick, onEnd) {
+    let left = seconds, last = performance.now(), done = false;
+    setTime(left);
+    const id = every(100, () => {
+      if (done) return;
+      const now = performance.now(), dt = (now - last) / 1000; last = now;
+      left -= dt; setTime(left); onTick && onTick(dt, left);
+      if (left <= 0) { done = true; clearInterval(id); onEnd(); }
+    });
+    return () => { done = true; clearInterval(id); };
+  }
+
+  // ---------------- stages ----------------
+  const STAGES = [
+    { id: "pickup", icon: "🚛", title: "Pick Up", run: runPickup,
+      lead: "Donated food is waiting all over the region. Send the trucks out to bring it in.",
+      how: ["You have TWO trucks today. Send both out to reach the goal.", "Tap a truck's tab, then tap stops to build its route.", "The semi carries the most but can't fit at small store docks. The box truck fits anywhere.", "Both trucks must be back by 4:00 PM. Watch the goal bar, then tap Roll Out."],
+      real: "MFB trucks pick up donated food from manufacturers, farms, stores and food drives." },
+    { id: "sort", icon: "📦", title: "Unload & Sort", run: runSort,
+      lead: "The trucks are back! Every item needs to go to the right place, fast.",
+      how: ["Tap where each item belongs (or press 1–5).", "Cold food goes in the cooler or freezer before it warms up.", "Bulk rice and beans go to the Tender Mercies line.", "Anything unsafe gets thrown out."],
+      real: "Volunteers sort and check every donation for food safety before it goes anywhere." },
+    { id: "pack", icon: "🥫", title: "Pack Boxes", run: runPack,
+      lead: "Families are counting on these boxes. Pack each one to fit the order.",
+      how: ["Tap food on the moving belt to put it in the box.", "Meet every rule on the order card.", "Tap a food in the box to take it back out.", "Tap Pack It to finish a box. Pack as many as you can!"],
+      real: "Volunteer groups pack food boxes and Tender Mercies meals at MFB warehouses." },
+    { id: "agency", icon: "🚐", title: "Agency Pickup", run: runAgency,
+      lead: "Food pantries and partner agencies are arriving to pick up their orders.",
+      how: ["Tap an agency, then tap a door to load them.", "Cars go to the walk-up door. Trucks and trailers need a dock. Vans can use either.", "If someone walks into the forklift lane, tap STOP right away!", "Don't keep agencies waiting too long."],
+      real: "Partner agencies pick up food at MFB warehouses and share it in their own communities." },
+    { id: "disaster", icon: "🌪️", title: "Disaster Response", run: runDisaster,
+      lead: "Disaster just hit. Load a semi with what families need and get it on the road.",
+      how: ["Pick a pallet type, then tap a spot in the trailer.", "Load everything on the needs list.", "Stay under the weight limit and keep the front and back balanced.", "Fill the trailer, then tap Ship It."],
+      real: "MFB sends semis of food, water and supplies to communities hit by disasters." },
+  ];
+  const results = {};   // stageId -> { stars, stat }
+  let runAll = false;
+
+  // ---------------- run state: config copy, choices, day log ----------------
+  // Each run works on a copy of the data so a scenario choice can change it.
+  const fresh = () => structuredClone({ PICKUP: window.PICKUP, SORT: window.SORT, AGENCY: window.AGENCY, DISASTER: window.DISASTER,
+    PACK: { seconds: window.PACK_SECONDS, beltMs: window.PACK_BELT_MS } });
+  let cfg = fresh();
+  const chosen = {};    // stageId -> the choice the player made
+  function applyEffects(eff) {
+    Object.entries(eff || {}).forEach(([k, v]) => {
+      const set = k.startsWith("="), parts = (set ? k.slice(1) : k).split(".");
+      const step = (o, p) => { const m = p.match(/^(\w+)\[(\w+)\]$/); return m ? o[m[1]].find(x => x.id === m[2]) : o[p]; };
+      let o = cfg; for (let i = 0; i < parts.length - 1; i++) o = step(o, parts[i]);
+      const last = parts[parts.length - 1];
+      o[last] = set ? v : (o[last] || 0) + v;
+    });
+  }
+  const rebuild = () => { cfg = fresh(); STAGES.forEach(s => chosen[s.id] && applyEffects(chosen[s.id].effects)); };
+  const resetDay = () => { for (const k in results) delete results[k]; for (const k in chosen) delete chosen[k]; rebuild(); };
+
+  // ---------------- guide character ----------------
+  let guide = window.GUIDES.find(g => g.id === params.get("guide")) || window.GUIDES[0];
+  function avatar(g, mood = "happy") {
+    const brows = { worried: ["M43 49 L54 46", "M77 49 L66 46"], think: ["M43 47 L54 47", "M66 44 L77 47"], happy: ["M43 48 Q48.5 44 54 48", "M66 48 Q71.5 44 77 48"] }[mood] || [];
+    const mouth = { worried: "M51 77 Q60 71 69 77", think: "M52 75 Q60 76 68 72", happy: "M49 71 Q60 82 71 71" }[mood];
+    const pony = g.style === "ponytail"
+      ? `<path d="M84 44 Q106 50 102 84 Q98 96 90 100 Q96 80 82 62 Z" fill="${g.hair}"/><path d="M33 50 Q31 66 36 76 L38 52 Z M87 50 Q89 66 84 76 L82 52 Z" fill="${g.hair}"/>`
+      : `<path d="M33 52 Q33 42 42 38 L41 54 Z M87 52 Q87 42 78 38 L79 54 Z" fill="${g.hair}"/>`;
+    return `<svg class="av" viewBox="0 0 120 140" role="img" aria-label="${esc(g.name)}">
+      <circle cx="60" cy="72" r="58" fill="#f6f3ed"/>
+      ${g.style === "ponytail" ? pony : ""}
+      <path d="M14 140 Q16 100 60 97 Q104 100 106 140 Z" fill="#293a2c"/>
+      <path d="M28 140 L34 104 Q46 98 52 99 L55 140 Z M92 140 L86 104 Q74 98 68 99 L65 140 Z" fill="#ffc415"/>
+      <path d="M31 121 L54 121 M66 121 L89 121" stroke="#fff" stroke-width="4"/>
+      <rect x="53" y="84" width="14" height="16" fill="${g.skin}"/>
+      <circle cx="32" cy="62" r="5" fill="${g.skin}"/><circle cx="88" cy="62" r="5" fill="${g.skin}"/>
+      <circle cx="60" cy="60" r="28" fill="${g.skin}"/>
+      ${g.style === "ponytail" ? "" : pony}
+      <path d="M31 46 Q32 19 60 18 Q88 19 89 46 Z" fill="#ed4056"/>
+      <path d="M30 44 L98 44 Q103 49 95 51 L30 49 Z" fill="#c92d42"/>
+      <text x="60" y="39" font-size="11" font-weight="900" fill="#fff" text-anchor="middle" font-family="Outfit, sans-serif">MFB</text>
+      <path d="${brows[0]}" stroke="${g.hair}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="${brows[1]}" stroke="${g.hair}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="49" cy="58" r="3.6" fill="#000022"/><circle cx="71" cy="58" r="3.6" fill="#000022"/>
+      <circle cx="50.2" cy="56.8" r="1.1" fill="#fff"/><circle cx="72.2" cy="56.8" r="1.1" fill="#fff"/>
+      <circle cx="41" cy="68" r="4.5" fill="#ed4056" opacity=".22"/><circle cx="79" cy="68" r="4.5" fill="#ed4056" opacity=".22"/>
+      <path class="mc" d="${mouth}" stroke="#000022" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse class="mo" cx="60" cy="75" rx="6.5" ry="5.5" fill="#7a1f2b"/>
+    </svg>`;
+  }
+  // Typewriter speech with a flapping mouth. Tap the bubble to skip ahead.
+  // key names the recorded clip for this line (voices/<guide>/<key>.mp3).
+  function say(textEl, faceEl, text, done, key) {
+    let n = 0; textEl.textContent = ""; faceEl.classList.add("talking");
+    const bubble = textEl.closest(".bubble"); if (bubble) bubble.onclick = () => n = text.length;
+    const flap = every(130, () => faceEl.classList.toggle("open"));
+    const dur = Snd.speak(guide, key);                      // seconds, or 0 if no recording
+    const blips = Snd.voice === "blips" || (Snd.voice === "voice" && !dur);
+    const ms = dur ? Math.max(15, dur * 1000 * .9 / text.length) : 22;   // type in time with the voice
+    const id = every(ms, () => {
+      n = Math.min(text.length, n + 1); textEl.textContent = text.slice(0, n);
+      if (blips && n % 2 === 0) Snd.blip(guide, text[n - 1] || "");
+      if (n >= text.length) { clearInterval(id); clearInterval(flap); faceEl.classList.remove("talking", "open"); if (bubble) bubble.onclick = null; done && done(); }
+    });
+  }
+
+  // ---------------- screens ----------------
+  function showHome() {
+    cleanup(); Snd.setTempo(104); hud("Food Run"); setTime(null);
+    const total = STAGES.reduce((s, st) => s + (results[st.id]?.stars || 0), 0);
+    screen.innerHTML = `
+      <div class="card">
+        <h2>From the truck to the table</h2>
+        <p class="muted" style="margin:0;font-size:17px">Run a day at Midwest Food Bank: pick up donated food, sort it, pack it, hand it to agencies, and ship it out when disaster strikes. Every choice you make changes your day.</p>
+        <h3 style="margin-top:18px">Pick your guide</h3>
+        <div class="guides">${window.GUIDES.map(g => `<button class="gbtn" data-g="${g.id}" aria-pressed="${g.id === guide.id}"><span class="gface">${avatar(g, "happy")}</span>${esc(g.name)}</button>`).join("")}</div>
+        <div class="path">${STAGES.map((s, i) => `
+          <button class="step" data-i="${i}"><span class="n">${i + 1}</span><span class="ic">${s.icon}</span><b>${s.title}</b>
+          <span class="st">${starsTxt(results[s.id]?.stars)}</span></button>`).join("")}</div>
+        <div class="row"><button class="btn" id="startAll">▶ Start the Day</button>
+        <span class="muted">${total ? `Your stars: ${total} / 15 · ` : ""}Or tap any step to practice it.</span></div>
+      </div>`;
+    screen.querySelectorAll(".gbtn").forEach(b => b.onclick = () => { guide = window.GUIDES.find(g => g.id === b.dataset.g); showHome(); });
+    $("startAll").onclick = () => { runAll = true; resetDay(); showIntro(0); };
+    screen.querySelectorAll(".step").forEach(b => b.onclick = () => { runAll = false; resetDay(); showIntro(+b.dataset.i); });
+  }
+
+  // The guide brings a situation and choices, then the how-to.
+  function showIntro(i) {
+    cleanup(); Snd.setTempo(104); const s = STAGES[i], sc = window.SCENARIOS[s.id]; hud(`${i + 1}. ${s.title}`); setTime(null);
+    setScore(sc ? "🕗 " + sc.time : "");
+    screen.innerHTML = `
+      <div class="scene">
+        <div class="portrait"><div id="face">${avatar(guide, sc?.mood)}</div><b>${esc(guide.name)}</b><small>Warehouse Lead</small></div>
+        <div>
+          <div class="bubble"><span class="when">${sc ? "🕗 " + sc.time + " · " : ""}${s.icon} ${s.title}</span><p id="sayTxt"></p></div>
+          <div class="choices" id="ch"></div>
+          <div id="after" hidden>
+            <div class="card how"><h3>How to play</h3><ul>${s.how.map(h => `<li>${h}</li>`).join("")}</ul>
+            <div class="real">🌾 ${s.real}</div>
+            <div class="row"><button class="btn" id="go">Let's go! ▶</button><button class="btn ghost" id="home">Home</button></div></div>
+          </div>
+        </div>
+      </div>`;
+    const face = $("face"), txt = $("sayTxt");
+    const showAfter = () => { $("after").hidden = false; $("go").onclick = () => playStage(i); $("home").onclick = showHome; $("go").focus(); };
+    if (!sc) { txt.textContent = s.lead; return showAfter(); }
+    let tried = new Set(), keyHandler = null;
+    listen(document, "keydown", e => keyHandler && keyHandler(e));
+    function ask() {
+      const opts = sc.choices.filter(c => !tried.has(c));
+      $("ch").innerHTML = opts.map((c, k) => `<button class="choice" data-k="${k}"><span class="k">${k + 1}</span>${esc(c.label)}</button>`).join("");
+      const choose = c => {
+        keyHandler = null; $("ch").innerHTML = "";
+        face.innerHTML = avatar(guide, c.mood || sc.mood);
+        if (c.retry) { tried.add(c); return say(txt, face, c.reply, ask, `${s.id}-c${sc.choices.indexOf(c) + 1}`); }
+        chosen[s.id] = c; rebuild();
+        say(txt, face, c.reply, showAfter, `${s.id}-c${sc.choices.indexOf(c) + 1}`);
+      };
+      $("ch").querySelectorAll(".choice").forEach(b => b.onclick = () => choose(opts[+b.dataset.k]));
+      keyHandler = e => { const n = +e.key; if (n >= 1 && n <= opts.length) choose(opts[n - 1]); };
+    }
+    say(txt, face, sc.text, ask, `${s.id}-intro`);
+  }
+
+  function playStage(i) {
+    cleanup(); Snd.setTempo(128); const s = STAGES[i]; hud(`${i + 1}. ${s.title}`); screen.innerHTML = "";
+    s.run(screen, res => { results[s.id] = res; later(0, () => showStageResult(i, res)); });
+  }
+
+  function showStageResult(i, res) {
+    cleanup(); Snd.setTempo(104); const s = STAGES[i]; setTime(null); setScore("");
+    const last = i === STAGES.length - 1;
+    screen.innerHTML = `
+      <div class="card result">
+        <div style="font-size:56px">${s.icon}</div>
+        <h2>${res.stars >= 3 ? "Outstanding!" : res.stars === 2 ? "Great work!" : res.stars === 1 ? "Nice job!" : "Give it another try!"}</h2>
+        ${starsHtml(res.stars)}
+        <div class="stat">${res.stat}</div>
+        <p class="muted">${res.note || ""}</p>
+        <div class="react"><div class="mini" id="face">${avatar(guide, res.stars >= 2 ? "happy" : res.stars === 1 ? "think" : "worried")}</div>
+          <div class="bubble"><p id="sayTxt"></p></div></div>
+        <div class="row" style="justify-content:center;margin-top:16px">
+          ${runAll ? `<button class="btn" id="next">${last ? "See your day" : "Next: " + STAGES[i + 1].title + " ▶"}</button>` : ""}
+          <button class="btn ${runAll ? "ghost" : ""}" id="again">Play again</button>
+          ${runAll ? "" : `<button class="btn ghost" id="home">Home</button>`}
+        </div>
+      </div>`;
+    Snd.stars(res.stars); later(700, () => say($("sayTxt"), $("face"), window.REACTIONS[res.stars] || "", null, `react-${res.stars}`));
+    if (runAll) $("next").onclick = () => last ? showFinal() : showIntro(i + 1);
+    $("again").onclick = () => showIntro(i);
+    if (!runAll) $("home").onclick = showHome;
+  }
+
+  function showFinal() {
+    cleanup(); Snd.setTempo(104); hud("Your day at MFB"); setTime(null);
+    const total = STAGES.reduce((s, st) => s + (results[st.id]?.stars || 0), 0);
+    const utm = new URLSearchParams({ utm_source: RC.utmSource, utm_medium: KIOSK ? "kiosk" : "web", utm_campaign: "food-run", utm_content: `stars-${total}` });
+    const link = u => u + (u.includes("?") ? "&" : "?") + utm.toString();
+    const tgt = KIOSK ? "" : `target="_blank" rel="noopener"`;
+    const log = STAGES.filter(s => chosen[s.id]?.log).map(s => `<li><b>${window.SCENARIOS[s.id].time}</b> ${esc(chosen[s.id].log)}</li>`).join("");
+    screen.innerHTML = `
+      <div class="card result">
+        <h2>You ran the whole operation!</h2>
+        <div class="stat">${total} / 15 stars</div>
+        <table class="summary">${STAGES.map(s => `<tr><td>${s.icon} <b>${s.title}</b></td><td>${esc(results[s.id]?.stat || "Skipped")}</td><td>${starsTxt(results[s.id]?.stars ?? 0)}</td></tr>`).join("")}</table>
+        ${log ? `<h3 style="text-align:left">📓 Your day</h3><ul class="daylog">${log}</ul>` : ""}
+        <div class="react"><div class="mini" id="face">${avatar(guide, "happy")}</div><div class="bubble"><p id="sayTxt"></p></div></div>
+        <div class="cta">
+          <p style="margin:0 0 12px;font-size:17px">Every step you just played is done by real volunteers and staff every day.</p>
+          <div class="row" style="justify-content:center">
+            <a class="btn" href="${link(RC.donateUrl)}" ${tgt}>Give</a>
+            <a class="btn alt" href="${link(RC.volunteerUrl)}" ${tgt}>Volunteer</a>
+          </div>
+        </div>
+        <div class="row" style="justify-content:center;margin-top:16px"><button class="btn ghost" id="home">Play again</button></div>
+      </div>`;
+    say($("sayTxt"), $("face"), window.FINAL_LINE, null, "final");
+    $("home").onclick = () => { resetDay(); showHome(); };
+  }
+
+  // ======================================================================
+  // Stage 1: Pick Up (route planning)
+  // ======================================================================
+  function runPickup(root, finish) {
+    const P = cfg.PICKUP, W = P.warehouse;
+    const stopList = P.stops.filter(s => !s.removed);
+    const stops = Object.fromEntries(stopList.map(s => [s.id, s]));
+    const trucks = P.trucks;
+    const routes = Object.fromEntries(trucks.map(t => [t.id, []]));
+    let cur = trucks[0].id, rolling = false, warnedParked = false;
+    const TH = [.5, .75, .95];   // share of the best possible haul for 1, 2, 3 stars
+    const parked = () => trucks.filter(t => !routes[t.id].length);
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const legsLen = ids => { let p = W, d = 0; ids.forEach(id => { d += dist(p, stops[id]); p = stops[id]; }); return d + (ids.length ? dist(p, W) : 0); };
+    const minutes = (t, ids) => legsLen(ids) * t.minPerUnit + ids.length * P.loadMinutes;
+    // An URGENT stop only counts if it's the truck's first stop (otherwise the food spoils).
+    const lbsOf = (t, ids) => Math.min(t.capacity, ids.reduce((s, id, i) => s + (stops[id].urgent && i > 0 ? 0 : stops[id].lbs), 0));
+    const urgentOk = p => p.every((id, i) => !stops[id].urgent || i === 0);
+    const clock = m => { const t = 8 * 60 + Math.round(m); let h = Math.floor(t / 60), mm = t % 60; const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${String(mm).padStart(2, "0")} ${ap}`; };
+
+    // Best possible haul (brute force: every split of stops between trucks, best order per truck).
+    const perms = a => a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+    const ids = stopList.map(s => s.id);
+    const bestFor = {}; // truckId -> mask -> lbs (or -1 if no order fits the shift)
+    trucks.forEach(t => {
+      bestFor[t.id] = [];
+      for (let m = 0; m < 1 << ids.length; m++) {
+        const sub = ids.filter((_, i) => m & (1 << i));
+        if (!t.fitsSmallDocks && sub.some(id => stops[id].small)) { bestFor[t.id][m] = -1; continue; }
+        const fit = perms(sub).find(p => urgentOk(p) && minutes(t, p) <= P.shiftMinutes);
+        bestFor[t.id][m] = fit ? lbsOf(t, fit) : -1;
+      }
+    });
+    let best = 0;
+    const N = 1 << ids.length;
+    for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) {
+      if (a & b) continue;
+      const x = bestFor[trucks[0].id][a], y = bestFor[trucks[1].id][b];
+      if (x >= 0 && y >= 0) best = Math.max(best, x + y);
+    }
+
+    root.innerHTML = `
+      <div class="pick">
+        <div class="map" id="map">
+          <svg viewBox="0 0 100 62" preserveAspectRatio="none" id="lines"></svg>
+          <div class="wh" style="left:${W.x}%;top:${W.y / 62 * 100}%"><span class="ic">🏢</span>MFB Warehouse</div>
+          ${stopList.map(s => `
+            <button class="stop" data-id="${s.id}" style="left:${s.x}%;top:${s.y / 62 * 100}%">
+              <span class="ord"></span>${s.urgent ? `<span class="tag urg">URGENT</span>` : s.small ? `<span class="tag">SMALL DOCK</span>` : ""}
+              <span class="ic">${s.icon}</span><span class="nm">${esc(s.name)}</span><span class="lb">${fmt(s.lbs)} lb</span></button>`).join("")}
+          ${trucks.map(t => `<div class="truckm" id="tm-${t.id}" style="left:${W.x}%;top:${W.y / 62 * 100}%;display:none">${t.icon}</div>`).join("")}
+        </div>
+        <div class="card">
+          <div class="tabs">${trucks.map(t => `<button class="tab" data-t="${t.id}" style="color:${t.color}">${t.icon} ${t.name}<span class="s">Holds ${fmt(t.capacity)} lb</span></button>`).join("")}</div>
+          <div class="goal"><div class="goalhd"><b>🎯 Goal: ${fmt(best)} lb</b><span id="goalNow"></span></div>
+            <div class="goalbar"><i id="goalFill"></i>${TH.map((x, k) => `<span class="gt${k === TH.length - 1 ? " end" : ""}" style="left:${x * 100}%">${"★".repeat(k + 1)}</span>`).join("")}</div></div>
+          <div id="info"></div>
+          <div class="row" style="margin-top:14px"><button class="btn" id="roll">Roll Out ▶</button><button class="btn ghost" id="clr">Clear</button></div>
+        </div>
+      </div>`;
+    hud("1. Pick Up", "", ""); setTime(null);
+
+    function render() {
+      root.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === cur));
+      root.querySelectorAll(".stop").forEach(b => {
+        const id = b.dataset.id; const t = trucks.find(t => routes[t.id].includes(id));
+        b.classList.toggle("on", !!t);
+        b.style.borderColor = t ? t.color : "#fff";
+        const o = b.querySelector(".ord"); if (t) { o.textContent = routes[t.id].indexOf(id) + 1; o.style.background = t.color; }
+      });
+      // route lines
+      $("lines").innerHTML = trucks.map(t => {
+        const r = routes[t.id]; if (!r.length) return "";
+        const pts = [W, ...r.map(id => stops[id]), W].map(p => `${p.x},${p.y}`).join(" ");
+        return `<polyline points="${pts}" fill="none" stroke="${t.color}" stroke-width=".7" stroke-dasharray="2 1.2" vector-effect="non-scaling-stroke" style="stroke-width:3px"/>`;
+      }).join("");
+      // info
+      let total = 0, anyLate = false, anyRoute = false;
+      $("info").innerHTML = trucks.map(t => {
+        const r = routes[t.id], m = minutes(t, r), raw = r.reduce((s, id, i) => s + (stops[id].urgent && i > 0 ? 0 : stops[id].lbs), 0), l = lbsOf(t, r);
+        const late = m > P.shiftMinutes; anyLate ||= late; const spoil = !urgentOk(r); anyRoute ||= r.length > 0; total += l;
+        return `<div style="margin-bottom:12px;${t.id === cur ? "" : "opacity:.65"}">
+          <h3 style="color:${t.color};margin:0">${t.icon} ${t.name}</h3>
+          <div class="meter"><i style="width:${Math.min(100, raw / t.capacity * 100)}%;background:${t.color}"></i></div>
+          <small>${fmt(l)} / ${fmt(t.capacity)} lb${raw > t.capacity ? ` <span class="warn">· full! ${fmt(raw - t.capacity)} lb left behind</span>` : ""}</small><br>
+          <small>${r.length ? `Back at ${clock(m)}` : `<span class="warn">Still parked!</span> Tap the ${t.name} tab, then tap stops.`} ${late ? `<span class="warn">· too late! Remove a stop.</span>` : ""}</small>
+          ${spoil ? `<br><small class="warn">⚠ The urgent stop must be first, or its food spoils!</small>` : ""}
+          <ul class="rlist">${r.map((id, i) => `<li>${i + 1}. ${stops[id].icon} ${esc(stops[id].name)}</li>`).join("")}</ul>
+        </div>`;
+      }).join("");
+      $("goalNow").textContent = `You: ${fmt(total)} lb`;
+      $("goalFill").style.width = Math.min(100, total / best * 100) + "%";
+      $("roll").disabled = anyLate || !anyRoute || rolling;
+      setScore(`${fmt(total)} lb`);
+    }
+
+    root.querySelectorAll(".tab").forEach(b => b.onclick = () => { if (!rolling) { cur = b.dataset.t; render(); } });
+    root.querySelectorAll(".stop").forEach(b => b.onclick = () => {
+      if (rolling) return;
+      const id = b.dataset.id, t = trucks.find(t => t.id === cur);
+      if (routes[cur].includes(id)) { routes[cur] = routes[cur].filter(x => x !== id); return render(); }
+      if (!t.fitsSmallDocks && stops[id].small) return toast(`A semi can't fit at the ${stops[id].name}'s dock. Use the box truck.`, "bad");
+      trucks.forEach(o => routes[o.id] = routes[o.id].filter(x => x !== id));
+      routes[cur].push(id); render();
+    });
+    $("clr").onclick = () => { if (!rolling) { trucks.forEach(t => routes[t.id] = []); render(); } };
+    $("roll").onclick = () => {
+      const idle = parked();
+      if (idle.length && !warnedParked) {
+        warnedParked = true;
+        return toast(`Your ${idle[0].name} is still parked! Give it a route to reach the goal, or tap Roll Out again to go anyway.`, "bad");
+      }
+      rolling = true; render();
+      const msPerMin = 8; let longest = 0;
+      trucks.forEach(t => {
+        const r = routes[t.id]; if (!r.length) return;
+        const el = $("tm-" + t.id); el.style.display = "block";
+        const pts = [...r.map(id => stops[id]), W]; let p = W, at = 0;
+        pts.forEach(q => {
+          const legMs = dist(p, q) * t.minPerUnit * msPerMin;
+          later(at, () => { el.style.transitionDuration = legMs + "ms"; el.style.left = q.x + "%"; el.style.top = q.y / 62 * 100 + "%"; });
+          at += legMs + P.loadMinutes * msPerMin; p = q;
+        });
+        longest = Math.max(longest, at);
+      });
+      const got = trucks.reduce((s, t) => s + lbsOf(t, routes[t.id]), 0);
+      later(longest + 300, () => {
+        const pct = got / best;
+        const stars = TH.filter(x => pct >= x).length;
+        const idle = parked();
+        const note = idle.length ? `Tip: your ${idle.map(t => t.name).join(" and ")} stayed parked. Send both trucks out: the semi hauls the big donations and the box truck fits the small stores.`
+          : `The best possible haul today was ${fmt(best)} lb.`;
+        finish({ stars, stat: `${fmt(got)} of ${fmt(best)} lb picked up`, note, lbs: got });
+      });
+    };
+    render();
+  }
+
+  // ======================================================================
+  // Stage 2: Unload & Sort
+  // ======================================================================
+  function runSort(root, finish) {
+    const S = cfg.SORT;
+    const discards = shuffle(S.items.filter(i => i.zone === "discard")).slice(0, 3);
+    const rest = shuffle(S.items.filter(i => i.zone !== "discard")).slice(0, S.itemsPerRound - discards.length);
+    const queue = shuffle([...discards, ...rest]);
+    let idx = 0, correct = 0, locked = false, itemLeft = S.itemSeconds, last = performance.now();
+    root.innerHTML = `
+      <div class="sort">
+        <div class="belt2"><div class="nowcard" id="now"><span class="ic" id="nIc"></span><span class="nm" id="nNm"></span><span class="wn" id="nWn"></span>
+          <div class="tbar"><i id="nBar"></i></div></div><div class="upnext" id="up"></div></div>
+        <div class="zones">${S.zones.map((z, i) => `<button class="zone" data-z="${z.id}"><span class="ic">${z.icon}</span>${z.label}<span class="k">${i + 1}</span></button>`).join("")}</div>
+      </div>`;
+    const zoneName = id => S.zones.find(z => z.id === id).label;
+    function show() {
+      if (idx >= queue.length) return end();
+      const it = queue[idx]; locked = false; itemLeft = S.itemSeconds; last = performance.now();
+      $("now").className = "nowcard"; $("nIc").textContent = it.icon; $("nNm").textContent = it.name; $("nWn").textContent = it.warn ? "⚠ " + it.warn : "";
+      $("up").textContent = queue.slice(idx + 1, idx + 4).map(q => q.icon).join(" ");
+      setScore(`✓ ${correct} / ${queue.length}`);
+    }
+    function answer(z) {
+      if (locked || idx >= queue.length) return;
+      locked = true; const it = queue[idx];
+      if (z === it.zone) { correct++; $("now").className = "nowcard good"; Snd.good(); }
+      else { $("now").className = "nowcard bad"; toast(z == null ? `Too slow! ${it.name} goes to ${zoneName(it.zone)}.` : `${it.name} goes to ${zoneName(it.zone)}.`, "bad"); }
+      setScore(`✓ ${correct} / ${queue.length}`);
+      idx++; later(550, show);
+    }
+    function end() {
+      const pct = correct / queue.length;
+      finish({ stars: pct >= .95 ? 3 : pct >= .8 ? 2 : pct >= .6 ? 1 : 0, stat: `${correct} of ${queue.length} items sorted correctly`,
+        note: "Sorting fast keeps cold food safe and gets it to families sooner." });
+    }
+    root.querySelectorAll(".zone").forEach(b => b.onclick = () => answer(b.dataset.z));
+    listen(document, "keydown", e => { const n = +e.key; if (n >= 1 && n <= S.zones.length) answer(S.zones[n - 1].id); });
+    every(50, () => {
+      const now = performance.now(), dt = (now - last) / 1000; last = now;
+      if (locked) return;
+      itemLeft -= dt; $("nBar").style.width = Math.max(0, itemLeft / S.itemSeconds * 100) + "%";
+      if (itemLeft <= 0) answer(null);
+    });
+    setTime(null); show();
+  }
+
+  // ======================================================================
+  // Stage 3: Pack Boxes
+  // ======================================================================
+  function runPack(root, finish) {
+    const PR = window.PRODUCTS, G = window.FOOD_GROUPS, ORD = window.PACK_ORDERS;
+    let oi = 0, box = [], packed = 0;
+    const order = () => ORD[oi % ORD.length];
+    const lbs = () => box.reduce((s, p) => s + p.lbs, 0);
+    const groups = () => new Set(box.map(p => p.group));
+    function nextProduct() {
+      const o = order(), have = groups();
+      const missing = PR.filter(p => !have.has(p.group));
+      const pool = Math.random() < .5 && missing.length ? missing : PR;
+      return pick(pool);
+    }
+    let belt = Array.from({ length: 6 }, nextProduct);
+    root.innerHTML = `
+      <div class="pack">
+        <div>
+          <div class="order" id="ord"></div>
+          <div class="belt" id="belt"></div>
+          <p class="muted" style="margin-top:8px">Colored dots show the food group: ${Object.values(G).map(g => `<span style="color:${g.color}">●</span> ${g.label}`).join(" ")}</p>
+        </div>
+        <div class="card boxp">
+          <h3>📦 Your box</h3>
+          <div class="items" id="items"></div>
+          <ul class="checks" id="checks"></ul>
+          <div class="row"><button class="btn" id="packBtn">Pack It ✓</button><button class="btn ghost" id="dump">Empty box</button></div>
+        </div>
+      </div>`;
+    function checks() {
+      const o = order(), w = lbs(), g = groups(), c = [];
+      c.push([`${o.minGroups}+ food groups (${g.size})`, g.size >= o.minGroups]);
+      c.push([`${o.minLbs}–${o.maxLbs} lb (${w.toFixed(1)} lb)`, w >= o.minLbs && w <= o.maxLbs]);
+      if (o.noCook) { const bad = box.filter(p => !p.noCook); c.push([bad.length ? `No-cook only (remove ${bad[0].name})` : "No-cook only", !bad.length, !!bad.length]); }
+      if (o.exclude) { const bad = box.filter(p => o.exclude.includes(p.id)); c.push([bad.length ? `Not allowed: ${bad[0].name}` : `No ${o.exclude.map(id => PR.find(p => p.id === id).name).join(", ")}`, !bad.length, !!bad.length]); }
+      if (o.include) o.include.forEach(id => { const p = PR.find(p => p.id === id); c.push([`Include ${p.name}`, box.some(b => b.id === id)]); });
+      return c;
+    }
+    function render() {
+      const o = order();
+      $("ord").innerHTML = `<b>Order: ${esc(o.who)}</b><span>${esc(o.need)}</span>`;
+      $("belt").innerHTML = belt.map((p, i) => p ? `<button class="slot" data-i="${i}"><span class="ic">${p.icon}</span><span class="nm">${esc(p.name)}</span><span class="g" style="background:${G[p.group].color}"></span></button>` : `<div class="slot empty"></div>`).join("");
+      $("items").innerHTML = box.map((p, i) => `<button class="it" data-i="${i}" title="${esc(p.name)}">${p.icon}</button>`).join("") || `<span class="muted" style="align-self:center">Tap food on the belt</span>`;
+      const c = checks();
+      $("checks").innerHTML = c.map(([t, ok, bad]) => `<li class="${ok ? "ok" : bad ? "no" : ""}"><span class="t">${ok ? "✓" : bad ? "✕" : ""}</span>${esc(t)}</li>`).join("");
+      $("packBtn").disabled = !c.every(x => x[1]);
+      $("belt").querySelectorAll(".slot[data-i]").forEach(b => b.onclick = () => {
+        const p = belt[+b.dataset.i]; if (!p) return;
+        if (lbs() + p.lbs > order().maxLbs) return toast("That would make the box too heavy!", "bad");
+        box.push(p); belt[+b.dataset.i] = null; render();
+      });
+      $("items").querySelectorAll(".it").forEach(b => b.onclick = () => { box.splice(+b.dataset.i, 1); render(); });
+      setScore(`📦 ${packed} packed`);
+    }
+    $("packBtn").onclick = () => { packed++; box = []; oi++; toast("Box packed! Next order.", "good"); render(); };
+    $("dump").onclick = () => { box = []; render(); };
+    every(cfg.PACK.beltMs, () => {
+      belt.shift(); belt.push(nextProduct());
+      const b = $("belt"); render(); b.classList.remove("shift"); void b.offsetWidth; b.classList.add("shift");
+    });
+    countdown(cfg.PACK.seconds, null, () => {
+      finish({ stars: packed >= 3 ? 3 : packed, stat: `${packed} box${packed === 1 ? "" : "es"} packed`,
+        note: "Each order was built for a real kind of need: allergies, no stove, kids at home." });
+    });
+    render();
+  }
+
+  // ======================================================================
+  // Stage 4: Agency Pickup
+  // ======================================================================
+  function runAgency(root, finish) {
+    const A = cfg.AGENCY, V = A.vehicles;
+    const doors = [{ id: "d1", type: "dock", label: "Dock 1", ty: "Pallets by forklift" },
+                   { id: "d2", type: "dock", label: "Dock 2", ty: "Pallets by forklift" },
+                   { id: "w",  type: "walk", label: "Walk-up Door", ty: "Cases by hand cart" }];
+    const ds = Object.fromEntries(doors.map(d => [d.id, { ag: null, prog: 0, haz: 0, hadHaz: false, pause: 0 }]));
+    let queue = [], sel = null, served = 0, walkouts = 0, incidents = 0, safeStops = 0, spawnIn = 0, nextId = 1;
+    const names = shuffle(A.names); let ni = 0;
+    root.innerHTML = `
+      <div class="agency">
+        <div class="card"><h3>Waiting to load</h3><div class="queue" id="q"></div></div>
+        <div><div class="doors">${doors.map(d => `
+          <button class="door" data-d="${d.id}"><span class="lbl">${d.label}</span><span class="ty">${d.ty}</span>
+            <span class="veh" id="v-${d.id}"></span><span class="who" id="w-${d.id}">Open</span>
+            <span class="prog"><i id="p-${d.id}"></i></span>
+            <span class="hazard"><span class="ic">🚶</span>Person in the forklift lane!<span class="go">STOP ✋</span></span>
+          </button>`).join("")}</div>
+          <p class="muted">Safety first: a forklift never moves while someone is in its lane.</p></div>
+      </div>`;
+    const qEl = $("q");
+    function renderQueue() {
+      qEl.innerHTML = queue.map(a => `<button class="ag ${a.id === sel ? "sel" : ""}" data-a="${a.id}"><span class="ic">${V[a.veh].icon}</span><b>${esc(a.name)}</b><small>${V[a.veh].label}</small><span class="pat"><i style="width:${a.pat / A.patienceSeconds * 100}%"></i></span></button>`).join("")
+        || `<p class="muted">No one waiting right now.</p>`;
+      qEl.querySelectorAll(".ag").forEach(b => b.onclick = () => { sel = +b.dataset.a; renderQueue(); });
+    }
+    function renderDoors() {
+      doors.forEach(d => {
+        const s = ds[d.id], el = root.querySelector(`[data-d="${d.id}"]`);
+        $("v-" + d.id).textContent = s.ag ? V[s.ag.veh].icon : "";
+        $("w-" + d.id).textContent = s.ag ? s.ag.name : "Open";
+        $("p-" + d.id).style.width = s.prog * 100 + "%";
+        el.classList.toggle("haz", s.haz > 0);
+        el.classList.toggle("hot", !!sel && !s.ag);
+      });
+    }
+    const score = () => setScore(`✓ ${served} loaded${incidents ? ` · ⚠ ${incidents}` : ""}`);
+    root.querySelectorAll(".door").forEach(b => b.onclick = () => {
+      const d = doors.find(x => x.id === b.dataset.d), s = ds[d.id];
+      if (s.haz > 0) { s.haz = 0; s.pause = 1; safeStops++; toast("Safe stop! Forklift waits until the lane is clear. 👍", "good"); return renderDoors(); }
+      if (!sel) return toast(s.ag ? `${s.ag.name} is loading.` : "Tap an agency first, then a door.");
+      if (s.ag) return toast("That door is busy.", "bad");
+      const a = queue.find(x => x.id === sel);
+      if (!V[a.veh].doors.includes(d.type)) return toast(d.type === "dock" ? `A ${V[a.veh].label.toLowerCase()} can't back up to a dock. Use the walk-up door.` : `A ${V[a.veh].label.toLowerCase()} takes pallets. Use a dock.`, "bad");
+      queue = queue.filter(x => x !== a); sel = null;
+      Object.assign(s, { ag: a, prog: 0, haz: 0, hadHaz: false, pause: 0 });
+      renderQueue(); renderDoors();
+    });
+    function spawn() {
+      if (queue.length >= 5) return;
+      const veh = pick(Object.keys(V));
+      queue.push({ id: nextId++, name: names[ni++ % names.length], veh, pat: A.patienceSeconds });
+      renderQueue();
+    }
+    spawn(); spawn();
+    countdown(A.seconds, dt => {
+      spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = A.spawnSeconds; }
+      let qChanged = false;
+      queue.forEach(a => a.pat -= dt);
+      const gone = queue.filter(a => a.pat <= 0);
+      if (gone.length) { walkouts += gone.length; queue = queue.filter(a => a.pat > 0); if (gone.some(a => a.id === sel)) sel = null; qChanged = true; toast(`${gone[0].name} couldn't wait any longer.`, "bad"); }
+      qEl.querySelectorAll(".ag").forEach(b => { const a = queue.find(x => x.id === +b.dataset.a); if (a) b.querySelector(".pat i").style.width = a.pat / A.patienceSeconds * 100 + "%"; });
+      doors.forEach(d => {
+        const s = ds[d.id]; if (!s.ag) return;
+        if (s.haz > 0) { s.haz -= dt; if (s.haz <= 0) { s.haz = 0; incidents++; s.pause = 1; toast("⚠ Safety incident! Always stop when someone is in the lane.", "bad"); } return; }
+        if (s.pause > 0) { s.pause -= dt; return; }
+        if (d.type === "dock" && !s.hadHaz && s.prog > .15 && s.prog < .85 && Math.random() < A.hazardChance) { s.hadHaz = true; s.haz = 2.5; return; }
+        s.prog += dt / A.loadSeconds[d.type];
+        if (s.prog >= 1) { served++; toast(`✓ ${s.ag.name} is loaded and on the way!`, "good"); Object.assign(s, { ag: null, prog: 0 }); }
+      });
+      if (qChanged) renderQueue();
+      renderDoors(); score();
+    }, () => {
+      const base = served >= 11 ? 3 : served >= 8 ? 2 : served >= 5 ? 1 : 0;
+      const stars = Math.max(0, base - incidents);
+      finish({ stars, stat: `${served} agencies loaded · ${incidents} safety incident${incidents === 1 ? "" : "s"}`,
+        note: incidents ? "Each safety incident cost a star. Fast is good, but safe comes first." : safeStops ? `${safeStops} safe stop${safeStops === 1 ? "" : "s"}. Nice eyes on the lane!` : "Efficient and safe." });
+    });
+    renderQueue(); renderDoors(); score();
+  }
+
+  // ======================================================================
+  // Stage 5: Disaster Response
+  // ======================================================================
+  function runDisaster(root, finish) {
+    const D = cfg.DISASTER, PAL = Object.fromEntries(D.pallets.map(p => [p.id, p]));
+    const cols = D.slots / 2;
+    const slots = Array(D.slots).fill(null);
+    let sel = D.pallets[0].id, shipped = false;
+    root.innerHTML = `
+      <div class="card" style="margin-bottom:14px"><b>🌪️ ${esc(D.scenario)}</b></div>
+      <div class="dis">
+        <div>
+          <div class="palette">${D.pallets.map(p => `<button class="pal" data-p="${p.id}"><span class="ic">${p.icon}</span>${p.label}<small>${fmt(p.lbs)} lb</small></button>`).join("")}</div>
+          <div class="rig"><div class="trailer" id="tr">${slots.map((_, i) => `<button class="ps" data-s="${i}"></button>`).join("")}</div><div class="cab">CAB ▶</div></div>
+          <div class="lbls"><span>◀ Back doors</span><span>Front</span></div>
+          <div class="road" id="road"><span class="tr">🚛</span></div>
+        </div>
+        <div class="card">
+          <h3>Needs list</h3><ul class="checks" id="needs"></ul>
+          <h3>Weight</h3><div class="meter"><i id="wBar"></i></div><small id="wTxt"></small>
+          <h3 style="margin-top:12px">Balance</h3><div id="bal"></div>
+          <div class="row" style="margin-top:14px"><button class="btn" id="ship">Ship It 🚛</button></div>
+        </div>
+      </div>`;
+    // column index: 0 = back doors, cols-1 = front. Grid fills row by row.
+    const colOf = i => i % cols;
+    function stats() {
+      const count = {}; let total = 0, front = 0, back = 0, n = 0;
+      slots.forEach((p, i) => {
+        if (!p) return; n++; count[p] = (count[p] || 0) + 1;
+        const w = PAL[p].lbs; total += w; const c = colOf(i);
+        if (c < (cols - 1) / 2) back += w; else if (c > (cols - 1) / 2) front += w; else { back += w / 2; front += w / 2; }
+      });
+      const needsMet = Object.entries(D.needs).every(([k, v]) => (count[k] || 0) >= v);
+      const balanced = total > 0 && Math.abs(front - back) <= D.balancePct * total;
+      return { count, total, front, back, n, needsMet, balanced, over: total > D.maxLbs };
+    }
+    function render() {
+      const s = stats();
+      root.querySelectorAll(".pal").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === sel));
+      root.querySelectorAll(".ps").forEach(b => { const p = slots[+b.dataset.s]; b.textContent = p ? PAL[p].icon : ""; b.classList.toggle("full", !!p); b.classList.toggle("front", colOf(+b.dataset.s) > (cols - 1) / 2); });
+      $("needs").innerHTML = Object.entries(D.needs).map(([k, v]) => { const c = s.count[k] || 0; return `<li class="${c >= v ? "ok" : ""}"><span class="t">${c >= v ? "✓" : ""}</span>${PAL[k].icon} ${PAL[k].label}: ${c} / ${v}</li>`; }).join("");
+      $("wBar").style.width = Math.min(100, s.total / D.maxLbs * 100) + "%"; $("wBar").style.background = s.over ? "var(--bad)" : "var(--green)";
+      $("wTxt").innerHTML = `${fmt(s.total)} / ${fmt(D.maxLbs)} lb ${s.over ? `<span class="warn">· too heavy for the road!</span>` : ""} · ${s.n} / ${D.slots} pallets`;
+      const fp = s.total ? Math.round(s.front / s.total * 100) : 50;
+      $("bal").innerHTML = `<div class="meter" style="position:relative"><i style="width:${100 - fp}%;background:${s.balanced || !s.total ? "var(--green)" : "var(--gold)"}"></i></div>
+        <small>Back ${100 - fp}% · Front ${fp}% ${s.total && !s.balanced ? `<span class="warn">· uneven! Move weight ${s.front > s.back ? "back" : "forward"}.</span>` : s.total ? "· balanced ✓" : ""}</small>`;
+      $("ship").disabled = shipped || s.over || s.n === 0;
+      setScore(`${s.n} pallets`);
+    }
+    root.querySelectorAll(".pal").forEach(b => b.onclick = () => { sel = b.dataset.p; render(); });
+    root.querySelectorAll(".ps").forEach(b => b.onclick = () => { if (shipped) return; const i = +b.dataset.s; slots[i] = slots[i] ? null : sel; render(); });
+    let stop;
+    function ship(auto) {
+      if (shipped) return; shipped = true; stop && stop(); setTime(null); render();
+      const s = stats();
+      if (auto && (s.over || s.n === 0)) return finish({ stars: 0, stat: s.over ? "The truck was over the weight limit and couldn't leave." : "Nothing was loaded in time.", note: "Try again: the needs list first, then fill and balance." });
+      $("road").classList.add("go");
+      later(2700, () => {
+        let stars = 0;
+        if (s.needsMet) { stars = 1 + (s.balanced ? 1 : 0) + (s.n >= D.slots - 2 ? 1 : 0); }
+        const boxes = (s.count.food || 0) * D.boxesPerPallet;
+        finish({ stars, stat: `${s.n} pallets shipped · about ${fmt(boxes)} family food boxes`,
+          note: !s.needsMet ? "Some needs weren't on the truck. The needs list comes first." : [s.balanced ? "" : "An unbalanced load is harder to drive safely.", s.n >= D.slots - 2 ? "" : "Fill the trailer: every trip counts on a long haul."].filter(Boolean).join(" ") || "A full, balanced, safe load. Perfect." });
+      });
+    }
+    $("ship").onclick = () => ship(false);
+    stop = countdown(D.seconds, null, () => ship(true));
+    render();
+  }
+
+  // ---------------- kiosk idle reset ----------------
+  if (KIOSK) {
+    let idle = 0;
+    ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => idle = 0));
+    setInterval(() => { if (++idle >= RC.kioskIdleSeconds) { idle = 0; resetDay(); runAll = false; showHome(); } }, 1000);
+  }
+
+  $("musicBtn").onclick = () => { Snd.toggleMusic(); soundButtons(); };
+  $("voiceBtn").onclick = () => { Snd.ensure(); Snd.cycleVoice(); soundButtons(); };
+  soundButtons();
+
+  // ?stage=1..5 jumps straight to a stage intro
+  const st = +params.get("stage");
+  if (st >= 1 && st <= STAGES.length) { resetDay(); showIntro(st - 1); } else showHome();
+})();
+</script>
+</body>
+</html>

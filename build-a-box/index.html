@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+<title>Build a Box · Midwest Food Bank</title>
+<meta name="claude:search" content="A food-bank game where you fill a cardboard donation box from a grocery shelf and see how many meals it makes. Modes include free build, a balanced family box and a no-cook disaster box. The results screen lets you pick the nearest food bank location and links to its donation form.">
+<style>
+
+  :root {
+    --red: #ed4056;
+    --red-dark: #c92d42;
+    --green: #293a2c;
+    --ink: #000022;
+    --gold: #ffc415;
+    --stone: #f6f3ed;
+    --card: #ffffff;
+    --line: #e4ded2;
+    --muted: #5c5f6b;
+    --cardboard: #c8955c;
+    --cardboard-dark: #a87644;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Outfit", system-ui, sans-serif;
+    background: var(--stone);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* ---------- header ---------- */
+  header {
+    background: var(--red);
+    color: #fff;
+    padding: 18px 24px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::after { /* curved corner brand element, bottom right */
+    content: ""; position: absolute; right: -40px; bottom: -40px;
+    width: 140px; height: 140px; border-radius: 0 0 0 100%;
+    border-top-left-radius: 100%;
+    background: var(--gold); opacity: .95;
+  }
+  .brand { font-weight: 700; letter-spacing: .02em; font-size: 14px; opacity: .9; text-transform: uppercase; }
+  h1 { font-weight: 900; font-size: clamp(28px, 4vw, 42px); margin: 2px 0 6px; letter-spacing: -.01em; }
+  .tag { margin: 0; max-width: 620px; font-size: 16px; opacity: .95; }
+
+  .modes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; position: relative; z-index: 1; }
+  .mode-btn {
+    border: 2px solid rgba(255,255,255,.7); background: transparent; color: #fff;
+    border-radius: 999px; padding: 8px 16px; font-weight: 700; font-size: 15px;
+  }
+  .mode-btn[aria-pressed="true"] { background: #fff; color: var(--red); border-color: #fff; }
+
+  /* ---------- layout ---------- */
+  main {
+    display: grid; grid-template-columns: 1fr 400px; gap: 20px;
+    padding: 20px 24px 40px; max-width: 1280px; margin: 0 auto;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; padding: 16px 16px 120px; }
+  }
+  main > * { min-width: 0; }
+  .panel { background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); padding: 18px; }
+  .panel h2 { font-weight: 900; font-size: 20px; margin: 0 0 4px; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+
+  /* ---------- shelf ---------- */
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--stone); border-radius: 999px;
+    padding: 6px 12px; font-size: 14px; font-weight: 700;
+  }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .product {
+    position: relative; border: 2px solid var(--line); border-radius: 12px; background: #fff;
+    padding: 14px 10px 10px; text-align: center; touch-action: none;
+    transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+  }
+  .product:hover { border-color: var(--red); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,34,.08); }
+  .product:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .product.disabled { opacity: .35; }
+  .product .icon { font-size: 44px; line-height: 1; display: block; margin-bottom: 6px; pointer-events: none; }
+  .product .name { font-weight: 700; font-size: 15px; display: block; pointer-events: none; }
+  .product .meta { color: var(--muted); font-size: 13px; display: block; margin-top: 2px; pointer-events: none; }
+  .product .grp {
+    position: absolute; top: 8px; left: 8px; width: 10px; height: 10px; border-radius: 50%;
+  }
+  .product .mfb {
+    position: absolute; top: 6px; right: 6px; background: var(--gold); color: var(--ink);
+    font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 6px; letter-spacing: .04em;
+  }
+  .product .count {
+    position: absolute; top: -8px; right: -8px; min-width: 24px; height: 24px; padding: 0 6px;
+    border-radius: 12px; background: var(--red); color: #fff; font-weight: 900; font-size: 13px;
+    display: none; align-items: center; justify-content: center;
+  }
+  .product .count.show { display: flex; }
+
+  /* ---------- box panel ---------- */
+  .box-panel { position: sticky; top: 16px; align-self: start; }
+  .challenge {
+    background: var(--stone); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px;
+  }
+  .challenge strong { display: block; font-weight: 900; font-size: 15px; margin-bottom: 2px; }
+  .goals { list-style: none; padding: 0; margin: 8px 0 0; }
+  .goals li { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
+  .goals .tick {
+    width: 18px; height: 18px; border-radius: 50%; border: 2px solid #b9b3a6; flex: none;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff;
+  }
+  .goals li.ok .tick { background: var(--green); border-color: var(--green); }
+  .goals li.bad .tick { background: var(--red); border-color: var(--red); }
+
+  .box-wrap { position: relative; margin: 4px auto 10px; width: 100%; max-width: 340px; aspect-ratio: 360 / 300; }
+  .box-wrap.drop-target .box-front { filter: brightness(1.1); }
+  .box-wrap.drop-target::after {
+    content: "Drop it in!"; position: absolute; left: 50%; top: -6px; transform: translateX(-50%); z-index: 3;
+    background: var(--ink); color: #fff; font-weight: 700; font-size: 13px; padding: 4px 10px; border-radius: 999px;
+  }
+  .box-wrap.shake { animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+  .box-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .box-svg.front { z-index: 2; pointer-events: none; }
+  .box-items { /* sits in the box opening; front flap hides the bottom row so food looks tucked in */
+    position: absolute; z-index: 1; left: 13%; width: 56%; top: 8%; bottom: 52%;
+    display: flex; flex-wrap: wrap-reverse; align-content: flex-start; justify-content: center;
+    gap: 0 1px; overflow: hidden; pointer-events: none;
+  }
+  .box-items span { font-size: 26px; line-height: 1; animation: drop .3s ease-out; }
+  @keyframes drop { from { transform: translateY(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .box-label-text { font-family: "Outfit", sans-serif; font-weight: 900; font-size: 12.5px; letter-spacing: .06em; fill: var(--ink); }
+  .stamp { font-family: "Outfit", sans-serif; font-weight: 900; fill: #3a2614; opacity: .55; letter-spacing: .08em; }
+
+  .meter { height: 12px; background: var(--stone); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+  .meter > div { height: 100%; width: 0; background: var(--green); transition: width .25s ease, background .25s; }
+  .meter-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin: 6px 0 14px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat { background: var(--stone); border-radius: 10px; padding: 10px 8px; text-align: center; }
+  .stat b { display: block; font-weight: 900; font-size: 24px; }
+  .stat span { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .stat.big { background: var(--red); color: #fff; }
+  .stat.big span { color: rgba(255,255,255,.9); }
+
+  .groups { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .groups .g {
+    font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; border: 1.5px dashed #c7c1b4; color: var(--muted);
+  }
+  .groups .g.on { border-style: solid; color: #fff; }
+
+  .contents { max-height: 190px; overflow: auto; margin: 0 0 14px; padding: 0; list-style: none; }
+  .contents li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .contents li:last-child { border-bottom: 0; }
+  .contents .nm { flex: 1; font-weight: 700; }
+  .contents .qty { display: flex; align-items: center; gap: 4px; }
+  .contents .qty button {
+    width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--stone); font-weight: 900;
+  }
+  .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 6px 0 14px; }
+
+  .actions { display: flex; gap: 8px; }
+  .btn {
+    flex: 1; border: 0; border-radius: 12px; padding: 14px; font-weight: 900; font-size: 16px; letter-spacing: .01em;
+  }
+  .btn.primary { background: var(--red); color: #fff; }
+  .btn.primary:hover { background: var(--red-dark); }
+  .btn.primary:disabled { background: #e8b3ba; cursor: not-allowed; }
+  .btn.ghost { background: var(--stone); flex: 0 0 auto; padding: 14px 18px; }
+
+  /* ---------- volunteer shift ---------- */
+  .product.next { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(255,196,21,.45); animation: nudge 1.1s ease-in-out infinite; }
+  .product.next::after { content: "NEXT"; position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); background: var(--gold); color: var(--ink);
+    font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; }
+  .product.done { opacity: .45; }
+  @keyframes nudge { 50% { transform: translateY(-3px); } }
+  .shift .clock { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; background: var(--ink); color: #c9cbe0; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-weight: 700; font-size: 13px; }
+  .shift .clock b { font-size: 34px; color: var(--gold); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+  .shift .clock.low b { color: #ff8796; }
+  .shift .tbar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: -2px 0 10px; }
+  .shift .tbar i { display: block; height: 100%; background: var(--gold); transition: width .2s linear; }
+  .shift .lens { display: flex; gap: 6px; margin: 8px 0; }
+  .shift .lens button, .shift .go { border: 2px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 12px; font-weight: 900; min-height: 44px; flex: 1; }
+  .shift .lens button[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .shift .go { background: var(--red); border-color: var(--red); color: #fff; width: 100%; font-size: 17px; }
+  .shift .picks { list-style: none; padding: 0; margin: 6px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
+  .shift .picks li { display: flex; gap: 6px; align-items: center; font-size: 13px; padding: 2px 0; }
+  .shift .picks li.ok { color: var(--green); text-decoration: line-through; }
+  .shift .picks li.now { font-weight: 900; background: #fff3c4; border-radius: 6px; padding: 2px 4px; }
+  .shift .snd { background: none; border: 0; color: var(--muted); font-size: 13px; font-weight: 700; padding: 6px 0 0; min-height: 32px; }
+  .pallet { margin: 0 0 14px; }
+  .pallet .stack { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; align-content: end; min-height: 74px; padding: 0 6px; }
+  .pallet .stack i { aspect-ratio: 1.3; background: #c8955c; border: 1px solid #8a5d33; border-radius: 2px; animation: drop .3s ease-out; }
+  .pallet .base { height: 12px; margin-top: 2px; border-radius: 2px; background: repeating-linear-gradient(90deg, #b07a3f 0 22px, transparent 22px 30px), linear-gradient(#c98f4d 0 40%, transparent 40%); }
+  .pallet p { margin: 6px 0 0; font-size: 13px; color: var(--muted); font-weight: 700; text-align: center; }
+
+  .disclaimer { font-size: 11px; color: var(--muted); margin: 12px 0 0; text-align: center; }
+
+  /* ---------- drag ghost ---------- */
+  .drag-ghost {
+    position: fixed; z-index: 50; pointer-events: none; font-size: 56px; transform: translate(-50%, -50%) rotate(-8deg);
+    filter: drop-shadow(0 8px 10px rgba(0,0,34,.25));
+  }
+
+  /* ---------- toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; z-index: 60;
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 14px;
+    transition: all .2s ease; pointer-events: none; max-width: calc(100% - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- results ---------- */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,34,.55); display: none; align-items: center; justify-content: center;
+    z-index: 70; padding: 16px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 20px; max-width: 520px; width: 100%; overflow: hidden; position: relative;
+    animation: pop .3s ease-out; max-height: calc(100vh - 32px); overflow-y: auto;
+  }
+  @keyframes pop { from { transform: scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+  .modal .top { background: var(--red); color: #fff; padding: 26px 24px 22px; text-align: center; position: relative; overflow: hidden; }
+  .modal .top::after {
+    content: ""; position: absolute; right: -30px; bottom: -30px; width: 90px; height: 90px;
+    border-top-left-radius: 100%; background: var(--gold);
+  }
+  .modal .stars { font-size: 30px; letter-spacing: 4px; margin-bottom: 4px; }
+  .modal h3 { font-weight: 900; font-size: 26px; margin: 0; }
+  .modal .sub { margin: 6px 0 0; opacity: .95; }
+  .modal .body { padding: 22px 24px 24px; }
+  .headline { text-align: center; margin: 0 0 18px; }
+  .headline b { display: block; font-weight: 900; font-size: 54px; line-height: 1; color: var(--red); }
+  .headline span { font-weight: 700; font-size: 16px; }
+  .people { text-align: center; font-size: 26px; letter-spacing: 2px; margin: -6px 0 16px; word-break: break-all; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .facts div { background: var(--stone); border-radius: 10px; padding: 10px; text-align: center; font-size: 12px; color: var(--muted); font-weight: 700; }
+  .facts b { display: block; font-size: 20px; color: var(--ink); font-weight: 900; }
+  .feedback { list-style: none; padding: 0; margin: 0 0 18px; font-size: 14px; }
+  .feedback li { padding: 4px 0; }
+  .cta { background: var(--stone); border-radius: 12px; padding: 14px; text-align: center; margin-bottom: 14px; }
+  .cta p { margin: 0 0 10px; font-size: 15px; }
+  .cta .row { display: flex; gap: 8px; }
+  .cta a { flex: 1; text-decoration: none; border-radius: 10px; padding: 12px; font-weight: 900; }
+  .cta a.give { background: var(--red); color: #fff; }
+  .cta a.vol { background: var(--green); color: #fff; }
+  .picker { text-align: left; margin: 0 0 12px; display: grid; gap: 8px; }
+  .pk-row { display: grid; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .pk-row select { font: inherit; font-size: 16px; color: var(--ink); font-weight: 700; min-height: 44px; padding: 8px 10px;
+    border: 2px solid var(--line); border-radius: 10px; background: #fff; width: 100%; }
+  .pk-row select:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+  .pk-state select { font-weight: 400; }
+  .pk-hint { margin: 0; font-size: 13px; color: var(--green); font-weight: 700; min-height: 0; }
+  .pk-hint:empty { display: none; }
+
+  @media (max-width: 900px) {
+    .box-panel { position: static; }
+  }
+
+  /* ---------- mobile sticky bar ---------- */
+  .mbar { display: none; }
+  @media (max-width: 900px) {
+    .mbar {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 10px; align-items: center;
+      background: var(--ink); color: #fff; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    }
+    .mbar .sum { flex: 1; font-size: 14px; line-height: 1.25; }
+    .mbar .sum b { font-weight: 900; font-size: 18px; color: var(--gold); }
+    .mbar button { border: 0; border-radius: 10px; padding: 12px 14px; font-weight: 900; background: var(--red); color: #fff; }
+    .toast { bottom: 90px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Midwest Food Bank</div>
+  <h1>Build a Box</h1>
+  <p class="tag" id="modeBlurb"></p>
+  <div class="modes" id="modes" role="group" aria-label="Game mode"></div>
+</header>
+
+<main>
+  <section class="panel" aria-labelledby="shelfTitle">
+    <h2 id="shelfTitle">The Shelf</h2>
+    <p class="hint">Tap a product to add it, or drag it into the box.</p>
+    <div class="filters" id="filters" role="group" aria-label="Filter by food group"></div>
+    <div class="shelf" id="shelf"></div>
+  </section>
+
+  <aside class="panel box-panel" id="boxPanel" aria-labelledby="boxTitle">
+    <h2 id="boxTitle">Your Box</h2>
+    <div class="challenge" id="challenge" hidden></div>
+
+    <div class="box-wrap" id="boxWrap">
+      <!-- back layer: shadow, inside of the box, back + left flaps -->
+      <svg class="box-svg" viewBox="0 0 360 300" aria-hidden="true">
+        <ellipse cx="185" cy="287" rx="160" ry="11" fill="rgba(0,0,34,.13)"/>
+        <g stroke="#7a5230" stroke-width="1.2" stroke-linejoin="round">
+          <path d="M105 92 L325 92 L338 38 L122 38 Z" fill="#d9ab74"/>
+          <path d="M30 125 L105 92 L70 60 L4 96 Z" fill="#c08a52"/>
+          <path d="M30 125 L105 92 L325 92 L250 125 Z" fill="#5a3c20"/>
+          <path d="M105 92 L325 92 L318 106 L102 106 Z" fill="#3f2914" stroke="none" opacity=".6"/>
+        </g>
+      </svg>
+      <div class="box-items" id="boxItems"></div>
+      <!-- front layer: front face with logo label, side panel, front + right flaps -->
+      <svg class="box-svg front" viewBox="0 0 360 300" aria-hidden="true">
+        <defs>
+          <pattern id="corrugate" width="6" height="10" patternUnits="userSpaceOnUse">
+            <rect width="6" height="10" fill="transparent"/><rect width="1" height="10" fill="#000" opacity=".045"/>
+          </pattern>
+          <filter id="labelShadow" x="-10%" y="-10%" width="120%" height="130%">
+            <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#3a2614" flood-opacity=".35"/>
+          </filter>
+        </defs>
+        <g class="box-front" stroke="#7a5230" stroke-width="1.2" stroke-linejoin="round">
+          <!-- side panel -->
+          <path d="M250 125 L325 92 L325 250 L250 285 Z" fill="#a87644"/>
+          <path d="M250 125 L325 92 L325 250 L250 285 Z" fill="url(#corrugate)" stroke="none"/>
+          <!-- front face -->
+          <path d="M30 125 L250 125 L250 285 L30 285 Z" fill="#c8955c"/>
+          <path d="M30 125 L250 125 L250 285 L30 285 Z" fill="url(#corrugate)" stroke="none"/>
+          <!-- front flap folded down -->
+          <path d="M30 125 L250 125 L258 152 L22 152 Z" fill="#d4a26a"/>
+          <!-- right flap folded out -->
+          <path d="M250 125 L325 92 L354 116 L282 152 Z" fill="#b98550"/>
+        </g>
+        <!-- side panel markings (skewed to sit on the side) -->
+        <g transform="translate(250 125) skewY(-23.75)">
+          <rect x="18" y="26" width="40" height="13" rx="6.5" fill="#3f2914" opacity=".85"/>
+          <text class="stamp" x="38" y="92" font-size="16" text-anchor="middle">↑ ↑</text>
+          <text class="stamp" x="38" y="106" font-size="7" text-anchor="middle">THIS SIDE UP</text>
+          <text class="stamp" x="38" y="118" font-size="7" text-anchor="middle">KEEP DRY</text>
+        </g>
+        <!-- printed label with the MFB logo -->
+        <g filter="url(#labelShadow)">
+          <rect x="52" y="172" width="176" height="92" rx="5" fill="#fff"/>
+        </g>
+        <image href="../shared/assets/mfb-logo.svg" x="65" y="181" width="150" height="45"/>
+        <line x1="66" y1="236" x2="214" y2="236" stroke="#e4ded2" stroke-width="1.5"/>
+        <text class="box-label-text" id="boxLabel" x="140" y="254" text-anchor="middle">EMPTY BOX</text>
+      </svg>
+    </div>
+
+    <div class="meter" aria-hidden="true"><div id="meterFill"></div></div>
+    <div class="meter-row"><span id="lbsText">0 lbs</span><span id="capText"></span></div>
+
+    <div class="stats">
+      <div class="stat big"><b id="statMeals">0</b><span>Meals</span></div>
+      <div class="stat"><b id="statItems">0</b><span>Items</span></div>
+      <div class="stat"><b id="statValue">$0</b><span>Value</span></div>
+    </div>
+
+    <div class="pallet" id="pallet" hidden><div class="stack" id="palletStack"></div><div class="base"></div><p id="palletText"></p></div>
+
+    <div class="groups" id="groups"></div>
+
+    <ul class="contents" id="contents"></ul>
+    <p class="empty" id="emptyMsg">Your box is empty. Pick something from the shelf!</p>
+
+    <div class="actions">
+      <button class="btn ghost" id="resetBtn" type="button">Empty</button>
+      <button class="btn primary" id="doneBtn" type="button" disabled>Pack it up!</button>
+    </div>
+    <p class="disclaimer">Prototype. Weights, values and meal counts are estimates.</p>
+  </aside>
+</main>
+
+<div class="mbar" id="mbar">
+  <div class="sum"><b id="mMeals">0</b> meals · <span id="mLbs">0</span> lbs</div>
+  <button type="button" id="mView">See my box</button>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-bg" id="resultBg" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="modal">
+    <div class="top">
+      <div class="stars" id="resStars"></div>
+      <h3 id="resultTitle">Box packed!</h3>
+      <p class="sub" id="resSub"></p>
+    </div>
+    <div class="body">
+      <p class="headline"><b id="resMeals">0</b><span id="resMealsL">meals in your box</span></p>
+      <div class="people" id="resPeople" aria-hidden="true"></div>
+      <div class="facts">
+        <div><b id="resFamily">0</b><span id="resFamilyL">days for a family of 4</span></div>
+        <div><b id="resLbs">0</b><span id="resLbsL">pounds of food</span></div>
+        <div><b id="resValue">$0</b><span id="resValueL">retail value</span></div>
+      </div>
+      <ul class="feedback" id="resFeedback"></ul>
+      <div class="cta">
+        <p>Midwest Food Bank packs boxes like this every day for food pantries, schools and families after disasters.</p>
+        <div class="picker" id="picker"></div>
+        <div class="row">
+          <a class="give" id="giveLink" target="_blank" rel="noopener">Give</a>
+          <a class="vol" id="volLink" target="_blank" rel="noopener">Volunteer</a>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="keepBtn" type="button">Keep building</button>
+        <button class="btn primary" id="againBtn" type="button">Build another box</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../shared/products.js"></script>
+<script src="../shared/divisions.js"></script>
+<script src="../shared/music.js"></script>
+<script>
+(() => {
+  const CFG = window.BOX_CONFIG, GROUPS = window.FOOD_GROUPS, PRODUCTS = window.PRODUCTS, MODES = window.MODES;
+  const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const KIOSK = params.get("kiosk") === "1";
+
+  let mode = MODES.find(m => m.id === params.get("mode")) || MODES[0];
+  let filter = "all";
+  const box = new Map(); // id -> qty
+  let order = []; // ids in the order they were added (drives the icons in the box)
+
+  // ---------- volunteer shift ----------
+  const SH = window.SHIFT || null, M = window.Music || null;
+  let shift = null; // { minutes, left, running, over, boxes, timer }
+  const newShift = (minutes = SH.lengths[SH.lengths.length - 1]) => ({ minutes, left: minutes, running: false, over: false, boxes: 0, timer: null });
+  function stopShift() { if (shift) clearInterval(shift.timer); if (M) M.stop(); }
+  const needOf = id => { const e = SH.pickList.find(x => x.id === id); return e ? e.qty : 0; };
+  const nextPick = () => SH.pickList.find(x => (box.get(x.id) || 0) < x.qty);
+  const clockText = m => { m = Math.max(0, Math.ceil(m)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+  const lenLabel = m => m % 60 ? `${Math.floor(m / 60) ? Math.floor(m / 60) : ""}${m % 60 === 30 ? "½" : ":" + (m % 60)} hour${m > 60 ? "s" : ""}`.replace(/^½/, "½") : `${m / 60} hour${m > 60 ? "s" : ""}`;
+  const boxLbs = () => SH.pickList.reduce((a, x) => a + byId[x.id].lbs * x.qty, 0);
+  const boxMeals = () => Math.floor(boxLbs() / CFG.lbsPerMeal);
+  function startShift() {
+    if (!shift || shift.running || shift.over) return;
+    shift.running = true;
+    if (M) M.start(132);
+    const t0 = performance.now(), base = shift.left, spm = SH.secondsPerMinute;
+    shift.timer = setInterval(() => {
+      const prev = Math.ceil(shift.left);
+      shift.left = base - (performance.now() - t0) / 1000 / spm;
+      if (M && shift.left <= 10 && Math.ceil(shift.left) !== prev && shift.left > 0) M.sfx.tick();
+      drawClock();
+      if (shift.left <= 0) endShift();
+    }, 100);
+    update();
+  }
+  function endShift() {
+    clearInterval(shift.timer); shift.running = false; shift.over = true;
+    if (M) { M.stop(); M.sfx.end(); }
+    update();
+    setTimeout(showShiftResults, 500);
+  }
+  function drawClock() {
+    const c = $("shClock"); if (!c || !shift) return;
+    c.querySelector("b").textContent = clockText(shift.left);
+    c.classList.toggle("low", shift.running && shift.left <= 10);
+    $("shBar").style.width = (100 * shift.left / shift.minutes) + "%";
+  }
+  function completeBox() {
+    shift.boxes++;
+    if (M) M.sfx.good();
+    toast(`📦 Box ${shift.boxes} taped and on the pallet!`);
+    box.clear(); order = []; $("boxItems").innerHTML = "";
+    update();
+  }
+  function drawPallet() {
+    const show = !!(mode.shift && shift);
+    $("pallet").hidden = !show;
+    if (!show) return;
+    const onPallet = shift.boxes % SH.boxesPerPallet, full = Math.floor(shift.boxes / SH.boxesPerPallet);
+    const st = $("palletStack");
+    while (st.children.length > onPallet) st.lastElementChild.remove();
+    while (st.children.length < onPallet) st.appendChild(document.createElement("i"));
+    const group = shift.boxes * SH.groupSize;
+    $("palletText").textContent = (full ? `${full} full pallet${full > 1 ? "s" : ""} + ` : "") + `${onPallet} of ${SH.boxesPerPallet} boxes on this pallet` +
+      (shift.boxes ? ` · a group of ${SH.groupSize} at your pace: ${group} boxes` : "");
+  }
+  function renderShift(ch) {
+    const nx = nextPick();
+    const picks = SH.pickList.map(x => { const p = byId[x.id], q = box.get(x.id) || 0;
+      return `<li class="${q >= x.qty ? "ok" : nx && nx.id === x.id && shift.running ? "now" : ""}">${p.icon} ${p.name}${x.qty > 1 ? ` <b>${Math.min(q, x.qty)}/${x.qty}</b>` : ""}</li>`; }).join("");
+    const snd = M ? `<button type="button" class="snd" id="shSnd">${M.on ? "🔊 Music on" : "🔇 Music off"}</button>` : "";
+    if (!shift.running && !shift.over) {
+      ch.innerHTML = `<strong>Volunteer Shift</strong>How long is your group here? The clock runs fast: one second is one shift minute.
+        <div class="lens">${SH.lengths.map(m => `<button type="button" data-len="${m}" aria-pressed="${m === shift.minutes}">${lenLabel(m)}</button>`).join("")}</div>
+        <button type="button" class="go" id="shGo">▶ Start shift</button>
+        <p style="margin:10px 0 0"><b>Every ${SH.boxName} gets:</b></p><ul class="picks">${picks}</ul>${snd}`;
+      ch.querySelectorAll("[data-len]").forEach(b => b.onclick = () => { shift = newShift(+b.dataset.len); update(); });
+      $("shGo").onclick = startShift;
+    } else {
+      ch.innerHTML = `<strong>${SH.boxName} · box ${shift.boxes + 1}</strong>
+        <div class="clock" id="shClock"><span>Shift time left</span><b>${clockText(shift.left)}</b></div>
+        <div class="tbar"><i id="shBar" style="width:${100 * shift.left / shift.minutes}%"></i></div>
+        ${nx ? `Next pick: <b>${byId[nx.id].icon} ${byId[nx.id].name}</b> (it's glowing on the shelf)` : ""}
+        <ul class="picks">${picks}</ul>${snd}`;
+    }
+    const sb = $("shSnd"); if (sb) sb.onclick = () => { M.toggle(); update(); };
+  }
+
+  // ---------- math ----------
+  const round1 = n => Math.round(n * 10) / 10;
+  function totals() {
+    let lbs = 0, value = 0, items = 0;
+    const groups = new Set();
+    let cookItems = 0;
+    for (const [id, q] of box) {
+      const p = byId[id];
+      lbs += p.lbs * q; value += p.value * q; items += q;
+      groups.add(p.group);
+      if (!p.noCook) cookItems += q;
+    }
+    const meals = Math.floor(lbs / CFG.lbsPerMeal);
+    const familyDays = meals / (CFG.familySize * CFG.mealsPerPersonPerDay);
+    return { lbs, value, items, groups, meals, familyDays, cookItems };
+  }
+
+  function goalStatus(t) {
+    const g = mode.goals, out = [];
+    if (g.minGroups) out.push({ text: `${g.minGroups} food groups (${Math.min(t.groups.size, g.minGroups)}/${g.minGroups})`, ok: t.groups.size >= g.minGroups });
+    if (g.minLbs || g.maxLbs) {
+      const ok = t.lbs >= (g.minLbs || 0) && t.lbs <= (g.maxLbs || Infinity);
+      out.push({ text: `${g.minLbs}–${g.maxLbs} lbs (now ${round1(t.lbs)})`, ok, bad: t.lbs > g.maxLbs });
+    }
+    if (g.noCookOnly) out.push({ text: "No-cook foods only", ok: t.cookItems === 0 && t.items > 0, bad: t.cookItems > 0 });
+    return out;
+  }
+
+  // ---------- render: static parts ----------
+  function renderModes() {
+    $("modes").innerHTML = "";
+    for (const m of MODES) {
+      const b = document.createElement("button");
+      b.className = "mode-btn"; b.type = "button"; b.textContent = m.name;
+      b.setAttribute("aria-pressed", m === mode);
+      b.onclick = () => { if (m !== mode) { stopShift(); mode = m; shift = m.shift && SH ? newShift() : null; if (m.shift) { filter = "all"; renderFilters(); } box.clear(); order = []; $("boxItems").innerHTML = ""; renderModes(); renderShelf(); update(); } };
+      $("modes").appendChild(b);
+    }
+    $("modeBlurb").textContent = mode.blurb;
+  }
+
+  function renderFilters() {
+    const opts = [["all", "All"], ...Object.entries(GROUPS).map(([k, g]) => [k, g.label])];
+    $("filters").innerHTML = "";
+    for (const [k, label] of opts) {
+      const b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.textContent = label;
+      b.setAttribute("aria-pressed", filter === k);
+      b.onclick = () => { filter = k; renderFilters(); renderShelf(); };
+      $("filters").appendChild(b);
+    }
+  }
+
+  function renderShelf() {
+    const shelf = $("shelf");
+    shelf.innerHTML = "";
+    for (const p of PRODUCTS) {
+      if (filter !== "all" && p.group !== filter) continue;
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "product";
+      el.dataset.id = p.id;
+      const meals = round1(p.lbs / CFG.lbsPerMeal);
+      el.setAttribute("aria-label", `Add ${p.name}, ${p.lbs} pounds`);
+      el.innerHTML = `
+        <span class="grp" style="background:${GROUPS[p.group].color}" title="${GROUPS[p.group].label}"></span>
+        ${p.mfb ? '<span class="mfb">MFB</span>' : ""}
+        <span class="count"></span>
+        <span class="icon">${p.icon}</span>
+        <span class="name">${p.name}</span>
+        <span class="meta">${p.lbs} lb · ${meals} meal${meals === 1 ? "" : "s"}</span>`;
+      if (mode.goals.noCookOnly && !p.noCook) {
+        el.classList.add("disabled");
+        el.title = "Needs cooking: no power in a disaster!";
+      }
+      attachDrag(el, p);
+      shelf.appendChild(el);
+    }
+    updateCounts();
+  }
+
+  // ---------- render: live parts ----------
+  function update() {
+    const t = totals();
+    const pct = Math.min(100, (t.lbs / CFG.boxCapacityLbs) * 100);
+    $("meterFill").style.width = pct + "%";
+    $("meterFill").style.background = pct >= 95 ? "var(--red)" : pct >= 70 ? "var(--gold)" : "var(--green)";
+    $("lbsText").textContent = `${round1(t.lbs)} lbs`;
+    $("capText").textContent = `Box holds ${CFG.boxCapacityLbs} lbs`;
+    $("statMeals").textContent = t.meals;
+    $("statItems").textContent = t.items;
+    $("statValue").textContent = "$" + Math.round(t.value);
+    $("boxLabel").textContent = t.items ? `${t.meals} MEALS · ${round1(t.lbs)} LBS` : "EMPTY BOX";
+
+    // icons in the box
+    const icons = order.map(id => byId[id].icon);
+    const wrap = $("boxItems");
+    const prev = wrap.children.length;
+    if (icons.length < prev) wrap.innerHTML = "";
+    for (let i = wrap.children.length; i < icons.length; i++) {
+      const s = document.createElement("span"); s.textContent = icons[i]; wrap.appendChild(s);
+    }
+
+    // groups
+    $("groups").innerHTML = Object.entries(GROUPS).map(([k, g]) =>
+      `<span class="g ${t.groups.has(k) ? "on" : ""}" style="${t.groups.has(k) ? `background:${g.color};border-color:${g.color}` : ""}">${g.label}</span>`
+    ).join("");
+
+    // contents list
+    const list = $("contents");
+    list.innerHTML = "";
+    for (const [id, q] of box) {
+      const p = byId[id];
+      const li = document.createElement("li");
+      li.innerHTML = `<span>${p.icon}</span><span class="nm">${p.name}</span>
+        <span class="qty"><button type="button" aria-label="Remove one ${p.name}">−</button>
+        <b>${q}</b><button type="button" aria-label="Add one ${p.name}">+</button></span>`;
+      const [minus, plus] = li.querySelectorAll("button");
+      minus.onclick = () => removeItem(id);
+      plus.onclick = () => addItem(id);
+      list.appendChild(li);
+    }
+    $("emptyMsg").hidden = t.items > 0;
+
+    // challenge
+    const ch = $("challenge");
+    drawPallet();
+    ch.classList.toggle("shift", !!mode.shift);
+    $("doneBtn").hidden = !!mode.shift;
+    if (mode.shift && shift) { ch.hidden = false; renderShift(ch); }
+    else if (Object.keys(mode.goals).length) {
+      ch.hidden = false;
+      const gs = goalStatus(t);
+      ch.innerHTML = `<strong>Challenge: ${mode.name}</strong>${mode.blurb}
+        <ul class="goals">${gs.map(g => `<li class="${g.ok ? "ok" : g.bad ? "bad" : ""}"><span class="tick">${g.ok ? "✓" : g.bad ? "!" : ""}</span>${g.text}</li>`).join("")}</ul>`;
+    } else ch.hidden = true;
+
+    $("doneBtn").disabled = t.items === 0;
+    $("mMeals").textContent = t.meals;
+    $("mLbs").textContent = round1(t.lbs);
+    updateCounts();
+  }
+
+  function updateCounts() {
+    document.querySelectorAll(".product").forEach(el => {
+      const q = box.get(el.dataset.id) || 0;
+      const c = el.querySelector(".count");
+      c.textContent = q; c.classList.toggle("show", q > 0);
+      const guided = mode.shift && shift && shift.running;
+      const nx = guided && nextPick();
+      el.classList.toggle("next", !!(nx && nx.id === el.dataset.id));
+      el.classList.toggle("done", !!(guided && needOf(el.dataset.id) && q >= needOf(el.dataset.id)));
+    });
+  }
+
+  // ---------- actions ----------
+  function addItem(id) {
+    const p = byId[id];
+    if (mode.shift && shift) {
+      if (shift.over) return;
+      if (!shift.running) { toast("Press ▶ Start shift to begin."); shake(); return; }
+      const need = needOf(id) - (box.get(id) || 0);
+      if (need <= 0) {
+        const nx = nextPick();
+        toast(needOf(id) ? `This box already has its ${p.name}. Next: ${byId[nx.id].name}.` : `${p.name} isn't on the pick list. Next: ${byId[nx.id].name}.`);
+        if (M) M.sfx.bad();
+        shake(); return;
+      }
+      box.set(id, (box.get(id) || 0) + 1); order.push(id);
+      if (M) M.sfx.pick();
+      update();
+      if (!nextPick()) setTimeout(completeBox, 250);
+      return;
+    }
+    if (mode.goals.noCookOnly && !p.noCook) {
+      toast(`${p.name} needs a stove. In a disaster the power may be out!`);
+      shake(); return;
+    }
+    const t = totals();
+    if (t.lbs + p.lbs > CFG.boxCapacityLbs + 1e-9) {
+      toast(`That won't fit. The box holds ${CFG.boxCapacityLbs} lbs.`);
+      shake(); return;
+    }
+    box.set(id, (box.get(id) || 0) + 1);
+    order.push(id);
+    update();
+    milestone(t.meals, totals().meals);
+  }
+  function removeItem(id) {
+    const q = (box.get(id) || 0) - 1;
+    if (q <= 0) box.delete(id); else box.set(id, q);
+    const i = order.lastIndexOf(id); if (i >= 0) order.splice(i, 1);
+    $("boxItems").innerHTML = "";
+    update();
+  }
+  function milestone(before, after) {
+    for (const m of [5, 10, 20]) if (before < m && after >= m) { toast(`🎉 ${m} meals and counting!`); break; }
+  }
+  function shake() {
+    const w = $("boxWrap"); w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake");
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  // ---------- drag (pointer events: mouse + touch) ----------
+  function attachDrag(el, p) {
+    let start = null, ghost = null;
+    el.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      start = { x: e.clientX, y: e.clientY };
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener("pointermove", e => {
+      if (!start) return;
+      if (!ghost && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) {
+        ghost = document.createElement("div"); ghost.className = "drag-ghost"; ghost.textContent = p.icon;
+        document.body.appendChild(ghost);
+      }
+      if (ghost) {
+        ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
+        $("boxWrap").classList.toggle("drop-target", overBox(e));
+      }
+    });
+    const end = e => {
+      if (!start) return;
+      if (ghost) {
+        if (overBox(e)) addItem(p.id);
+        ghost.remove(); ghost = null;
+        $("boxWrap").classList.remove("drop-target");
+      } else if (e.type === "pointerup") {
+        addItem(p.id); // a simple tap/click
+      }
+      start = null;
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    // keyboard: Enter/Space fire click without pointer events
+    el.addEventListener("click", e => { if (e.detail === 0) addItem(p.id); });
+  }
+  function overBox(e) {
+    const r = $("boxWrap").getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  }
+
+  // ---------- results ----------
+  function showResults() {
+    const t = totals();
+    const gs = goalStatus(t);
+    const challenge = gs.length > 0;
+    const passed = challenge && gs.every(g => g.ok);
+
+    // stars: free build = based on balance; challenge = goals met
+    let stars;
+    if (challenge) stars = passed ? 3 : Math.max(1, gs.filter(g => g.ok).length);
+    else stars = t.groups.size >= 5 ? 3 : t.groups.size >= 3 ? 2 : 1;
+    stars = Math.min(3, stars);
+    $("resStars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+
+    $("resultTitle").textContent = challenge ? (passed ? "Challenge complete!" : "Almost there!") : "Box packed!";
+    $("resSub").textContent = challenge
+      ? (passed ? `You built a great ${mode.name.toLowerCase()}.` : "Your box helps, but it misses a goal or two.")
+      : (t.groups.size >= 5 ? "A balanced box with every food group." : "Nice work. Try adding more food groups for a balanced box.");
+
+    $("resMeals").textContent = t.meals;
+    $("resMealsL").textContent = "meals in your box";
+    $("resFamilyL").textContent = "days for a family of 4"; $("resLbsL").textContent = "pounds of food"; $("resValueL").textContent = "retail value";
+    $("keepBtn").textContent = "Keep building"; $("againBtn").textContent = "Build another box";
+    const people = Math.max(1, Math.round(t.meals / CFG.mealsPerPersonPerDay));
+    $("resPeople").textContent = "🧑".repeat(Math.min(people, 30)) + (people > 30 ? " +" : "");
+    $("resPeople").title = `${people} people fed for a day`;
+    $("resFamily").textContent = round1(t.familyDays);
+    $("resLbs").textContent = round1(t.lbs);
+    $("resValue").textContent = "$" + Math.round(t.value);
+
+    const fb = [];
+    fb.push(`🍽️ That's about <b>${people}</b> ${people === 1 ? "person" : "people"} fed for a full day.`);
+    if (challenge) gs.forEach(g => fb.push(`${g.ok ? "✅" : "⬜"} ${g.text}`));
+    const missing = Object.entries(GROUPS).filter(([k]) => !t.groups.has(k)).map(([, g]) => g.label.toLowerCase());
+    if (missing.length && missing.length < 5) fb.push(`💡 Missing: ${missing.join(", ")}.`);
+    $("resFeedback").innerHTML = fb.map(f => `<li>${f}</li>`).join("");
+
+    lastStars = stars;
+    syncGive();
+    $("resultBg").classList.add("show");
+    $("againBtn").focus();
+  }
+  function showShiftResults() {
+    const hrs = shift.minutes / 60, perHour = shift.boxes / hrs;
+    const stars = SH.starsPerHour.filter(t => perHour >= t).length;
+    const meals = shift.boxes * boxMeals(), group = shift.boxes * SH.groupSize;
+    const pallets = round1(group / SH.boxesPerPallet), gMeals = group * boxMeals();
+    $("resStars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+    $("resultTitle").textContent = stars === 3 ? "What a shift!" : "Shift's over!";
+    $("resSub").textContent = `You packed ${shift.boxes} box${shift.boxes === 1 ? "" : "es"} in a ${lenLabel(shift.minutes)} shift.`;
+    $("resMeals").textContent = meals.toLocaleString(); $("resMealsL").textContent = "meals in your boxes";
+    $("resPeople").textContent = "📦".repeat(Math.min(shift.boxes, 30)); $("resPeople").title = `${shift.boxes} boxes`;
+    $("resFamily").textContent = shift.boxes; $("resFamilyL").textContent = "boxes you packed";
+    $("resLbs").textContent = Math.round(shift.boxes * boxLbs()); $("resLbsL").textContent = "pounds of food";
+    $("resValue").textContent = pallets; $("resValueL").textContent = `pallets for a group of ${SH.groupSize}`;
+    const next = SH.starsPerHour[stars];
+    const fb = [`👥 A group of ${SH.groupSize} volunteers at your pace would pack <b>${group.toLocaleString()} boxes</b>: ${pallets} pallets and ${gMeals.toLocaleString()} meals.`];
+    if (next) fb.push(`⭐ Pack ${Math.ceil(next * hrs) - shift.boxes} more box${Math.ceil(next * hrs) - shift.boxes === 1 ? "" : "es"} next time for another star.`);
+    $("resFeedback").innerHTML = fb.map(f => `<li>${f}</li>`).join("");
+    $("keepBtn").textContent = "Close"; $("againBtn").textContent = "New shift";
+    lastStars = stars; syncGive();
+    $("resultBg").classList.add("show"); $("againBtn").focus();
+  }
+
+  // ---------- give through the nearest division ----------
+  let lastStars = 0;
+  function syncGive() {
+    if (!picker) return;
+    $("giveLink").href = picker.giveUrl({ utm_content: `${mode.id}-stars-${lastStars}` });
+    $("giveLink").textContent = picker.giveLabel();
+    $("volLink").href = picker.volunteerUrl();
+  }
+  let picker = null;
+  if (window.MFBPicker) MFBPicker.mount($("picker"), { source: "build-a-box", kiosk: KIOSK, onChange: api => { picker = api; syncGive(); } });
+  if (!picker) { $("giveLink").href = CFG.donateUrl; $("volLink").href = CFG.volunteerUrl; }
+
+  function hideResults() { $("resultBg").classList.remove("show"); }
+
+  $("doneBtn").onclick = showResults;
+  $("mView").onclick = () => $("boxPanel").scrollIntoView({ behavior: "smooth" });
+  $("keepBtn").onclick = hideResults;
+  $("againBtn").onclick = () => { hideResults(); if (mode.shift && SH) { stopShift(); shift = newShift(shift ? shift.minutes : undefined); } box.clear(); order = []; $("boxItems").innerHTML = ""; update(); };
+  $("resetBtn").onclick = () => { if (mode.shift && shift && shift.over) return; box.clear(); order = []; $("boxItems").innerHTML = ""; update(); };
+  $("resultBg").addEventListener("click", e => { if (e.target === e.currentTarget) hideResults(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") hideResults(); });
+
+  // ---------- kiosk: reset after idle ----------
+  if (KIOSK) {
+    let idle;
+    const resetIdle = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => {
+        hideResults(); box.clear(); order = []; $("boxItems").innerHTML = "";
+        if (window.MFBPicker) MFBPicker.mount($("picker"), { source: "build-a-box", kiosk: true, onChange: api => { picker = api; syncGive(); } });
+        stopShift(); shift = null; mode = MODES[0]; filter = "all"; renderModes(); renderFilters(); renderShelf(); update();
+        window.scrollTo(0, 0);
+      }, CFG.kioskIdleSeconds * 1000);
+    };
+    ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, resetIdle));
+    resetIdle();
+    document.querySelectorAll("a[target=_blank]").forEach(a => a.removeAttribute("target"));
+  }
+
+  if (mode.shift && SH) shift = newShift();
+  renderModes(); renderFilters(); renderShelf(); update();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+<title>Play · Midwest Food Bank</title>
+<meta name="description" content="Games from Midwest Food Bank: build a food box, pack Tender Mercies meals, and run a day at the warehouse.">
+<style>
+  :root { --red:#ed4056; --red-d:#c92d42; --green:#293a2c; --ink:#000022; --gold:#ffc415; --stone:#f6f3ed; --line:#e4ded2; --muted:#5c5f6b; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; }
+  body { font: 17px/1.55 "Outfit", system-ui, sans-serif; background: var(--stone); color: var(--ink); }
+  header { background: var(--red); color: #fff; padding: 28px max(5vw,16px) 36px; position: relative; overflow: hidden; }
+  header::after { content: ""; position: absolute; right: -50px; bottom: -50px; width: 170px; height: 170px; border-top-left-radius: 100%; background: var(--gold); }
+  .logo { display: inline-block; background: #fff; border-radius: 10px; padding: 8px 12px; }
+  .logo img { display: block; height: 38px; }
+  h1 { margin: 18px 0 6px; font-size: clamp(34px, 6vw, 52px); line-height: 1.05; font-weight: 900; }
+  header p { margin: 0; max-width: 56ch; font-size: 18px; position: relative; z-index: 1; }
+  main { max-width: 1100px; margin: -18px auto 0; padding: 0 max(4vw,14px) 48px; display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; position: relative; }
+  a.game { display: grid; grid-template-rows: auto 1fr auto; background: #fff; border-radius: 18px; overflow: hidden; color: inherit; text-decoration: none;
+    box-shadow: 0 1px 0 var(--line), 0 10px 28px rgba(0,0,34,.08); transition: transform .15s, box-shadow .15s; }
+  a.game:hover { transform: translateY(-3px); box-shadow: 0 1px 0 var(--line), 0 16px 34px rgba(0,0,34,.14); }
+  a.game:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+  .art { height: 150px; display: grid; place-items: center; }
+  .art svg { height: 120px; width: auto; }
+  .txt { padding: 16px 20px 4px; }
+  h2 { margin: 0 0 4px; font-size: 24px; font-weight: 900; line-height: 1.15; }
+  .txt p { margin: 0; color: var(--muted); font-size: 16px; }
+  .play { margin: 14px 20px 20px; background: var(--red); color: #fff; font-weight: 900; text-align: center; border-radius: 12px; padding: 12px; box-shadow: inset 0 -4px 0 var(--red-d); }
+  footer { text-align: center; color: var(--muted); font-size: 14px; padding: 0 16px 32px; }
+  footer a { color: var(--green); font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { a.game { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo"><img src="shared/assets/mfb-logo.svg" alt="Midwest Food Bank"></span>
+  <h1>Play and learn how food reaches families</h1>
+  <p>Three short games about the work volunteers do every day at Midwest Food Bank.</p>
+</header>
+
+<main>
+  <a class="game" href="build-a-box/">
+    <div class="art" style="background:#f3e3cf">
+      <svg viewBox="0 0 120 100" aria-hidden="true">
+        <path d="M14 40 H84 V92 H14 Z" fill="#c8955c" stroke="#7a5230" stroke-width="2"/>
+        <path d="M84 40 L108 28 V80 L84 92 Z" fill="#a87644" stroke="#7a5230" stroke-width="2"/>
+        <path d="M14 40 H84 L88 50 H10 Z" fill="#d4a26a" stroke="#7a5230" stroke-width="2"/>
+        <circle cx="36" cy="30" r="10" fill="#ed4056"/><rect x="50" y="18" width="14" height="22" rx="3" fill="#3f7a4a"/><rect x="66" y="24" width="12" height="16" rx="3" fill="#ffc415"/>
+        <rect x="26" y="60" width="46" height="20" rx="3" fill="#fff"/>
+      </svg>
+    </div>
+    <div class="txt"><h2>Build a Box</h2><p>Fill a food box from the shelf, then race a volunteer shift with a pick list and a pallet to stack.</p></div>
+    <span class="play">Play Build a Box</span>
+  </a>
+
+  <a class="game" href="tender-mercies/">
+    <div class="art" style="background:#fff3c4">
+      <svg viewBox="0 0 120 100" aria-hidden="true">
+        <path d="M40 4 H80 L68 20 V26 H52 V20 Z" fill="#c9ced6" stroke="#9aa1ac" stroke-width="2"/>
+        <path d="M38 30 H82 V90 Q82 96 76 96 H44 Q38 96 38 90 Z" fill="#fff" stroke="#8d96a3" stroke-width="2"/>
+        <path d="M39 64 H81 V76 H39 Z" fill="#b8714a"/><path d="M39 76 H81 V90 Q81 95 76 95 H44 Q39 95 39 90 Z" fill="#f4efe3"/><path d="M39 56 H81 V64 H39 Z" fill="#d6b47c"/><path d="M39 50 H81 V56 H39 Z" fill="#e9a93a"/>
+        <rect x="44" y="34" width="32" height="12" rx="3" fill="#293a2c"/>
+      </svg>
+    </div>
+    <div class="txt"><h2>Pack Tender Mercies</h2><p>Scoop rice, beans, soy protein and seasoning into meal bags and seal as many as you can.</p></div>
+    <span class="play">Play Tender Mercies</span>
+  </a>
+
+  <a class="game" href="food-run/">
+    <div class="art" style="background:#dfe9e0">
+      <svg viewBox="0 0 120 100" aria-hidden="true">
+        <rect x="6" y="34" width="70" height="40" rx="4" fill="#fff" stroke="#293a2c" stroke-width="2"/>
+        <rect x="12" y="44" width="58" height="12" rx="2" fill="#ed4056"/>
+        <path d="M76 46 H98 L112 60 V74 H76 Z" fill="#293a2c"/><rect x="84" y="50" width="14" height="10" rx="2" fill="#bfe3ff"/>
+        <circle cx="26" cy="78" r="9" fill="#000022"/><circle cx="26" cy="78" r="4" fill="#c9ced6"/><circle cx="94" cy="78" r="9" fill="#000022"/><circle cx="94" cy="78" r="4" fill="#c9ced6"/>
+        <path d="M0 90 H120" stroke="#9aa1ac" stroke-width="3" stroke-dasharray="10 8"/>
+      </svg>
+    </div>
+    <div class="txt"><h2>Food Run</h2><p>Run a day at the warehouse with Midwest Mike or Molly: pick up, sort, pack, serve agencies and ship disaster relief.</p></div>
+    <span class="play">Play Food Run</span>
+  </a>
+</main>
+
+<footer>Want to help for real? <a href="https://midwestfoodbank.org/donate/?utm_source=mfb-games&amp;utm_medium=web&amp;utm_campaign=mfb-games">Give</a> or visit <a href="https://midwestfoodbank.org/">midwestfoodbank.org</a> to volunteer.</footer>
+</body>
+</html>
